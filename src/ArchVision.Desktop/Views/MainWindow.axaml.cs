@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace ArhcVision.Views;
+namespace ArchVision.Desktop.Views;
 
 public partial class MainWindow : Window
 {

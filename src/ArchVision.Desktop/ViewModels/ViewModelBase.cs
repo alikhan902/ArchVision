@@ -1,6 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace ArhcVision.ViewModels;
+namespace ArchVision.Desktop.ViewModels;
 
 public abstract class ViewModelBase : ObservableObject
 {

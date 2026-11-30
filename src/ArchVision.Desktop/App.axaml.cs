@@ -1,12 +1,11 @@
-using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using ArhcVision.ViewModels;
-using ArhcVision.Views;
+using ArchVision.Desktop.ViewModels;
+using ArchVision.Desktop.Views;
 
-namespace ArhcVision;
+namespace ArchVision.Desktop;
 
-public partial class App : Application
+public partial class App : Avalonia.Application
 {
     public override void Initialize()
     {

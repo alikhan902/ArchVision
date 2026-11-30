@@ -1,7 +1,7 @@
 ﻿using Avalonia;
 using System;
 
-namespace ArhcVision;
+namespace ArchVision.Desktop;
 
 sealed class Program
 {

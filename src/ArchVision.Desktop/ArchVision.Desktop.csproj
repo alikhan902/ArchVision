@@ -7,8 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../ArchVision.Application/ArchVision.Application.csproj" />
+    <ProjectReference Include="../ArchVision.Infrastructure/ArchVision.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
