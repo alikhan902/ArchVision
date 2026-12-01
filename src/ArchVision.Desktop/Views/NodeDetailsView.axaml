@@ -1,3 +1,33 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="ArchVision.Desktop.Views.NodeDetailsView" />
+             xmlns:vm="using:ArchVision.Desktop.ViewModels"
+             xmlns:domain="using:ArchVision.Domain.Models"
+             x:Class="ArchVision.Desktop.Views.NodeDetailsView"
+             x:DataType="vm:NodeDetails"
+             x:CompileBindings="True">
+    <UserControl.Resources>
+        <DataTemplate x:Key="ProjectEntry" x:DataType="domain:ArchitectureNode">
+            <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Id}" TextWrapping="Wrap" Margin="0,3" />
+        </DataTemplate>
+    </UserControl.Resources>
+    <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            BorderThickness="1" CornerRadius="12">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="16" Spacing="16">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding Project.Name}" FontSize="20" FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
+                    <SelectableTextBlock Text="{Binding Project.Id}" TextWrapping="Wrap" Opacity="0.75" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding References.Count, StringFormat='References ({0})'}" FontWeight="SemiBold" />
+                    <ItemsControl ItemsSource="{Binding References}" ItemTemplate="{StaticResource ProjectEntry}" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{Binding ReferencedBy.Count, StringFormat='Referenced by ({0})'}" FontWeight="SemiBold" />
+                    <ItemsControl ItemsSource="{Binding ReferencedBy}" ItemTemplate="{StaticResource ProjectEntry}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+</UserControl>

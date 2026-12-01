@@ -1,22 +1,45 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:ArchVision.Desktop.ViewModels"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        xmlns:views="using:ArchVision.Desktop.Views"
         x:Class="ArchVision.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
+        x:CompileBindings="True"
         Icon="/Assets/avalonia-logo.ico"
-        Title="ArchVision">
+        Title="ArchVision"
+        Width="1140" Height="720" MinWidth="720" MinHeight="460">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="24" RowSpacing="16">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="ArchVision" FontSize="26" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Status}" Opacity="0.75" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Content="Open folder" IsEnabled="{Binding CanOpen}" Click="OpenFolder" />
+                <Button Classes="accent" Content="Open .csproj" IsEnabled="{Binding CanOpen}" Click="OpenProject" />
+                <Button Content="Cancel" IsVisible="{Binding IsAnalyzing}" Click="CancelAnalysis" />
+                <Button Content="Export JSON" IsEnabled="{Binding CanExport}" Click="ExportGraph" />
+            </StackPanel>
+        </Grid>
 
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
+        <Grid Grid.Row="1">
+            <Grid ColumnDefinitions="*,280" ColumnSpacing="16" IsVisible="{Binding HasGraph}">
+                <views:GraphView Snapshot="{Binding Graph}" SelectedNode="{Binding SelectedNode, Mode=TwoWay}" />
+                <views:NodeDetailsView Grid.Column="1" DataContext="{Binding Details}" />
+            </Grid>
+            <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    BorderThickness="1" CornerRadius="12" IsVisible="{Binding !HasGraph}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="20">
+                    <TextBlock Text="Project dependencies" FontSize="22" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Open a project or folder to explore the system."
+                               TextWrapping="Wrap" TextAlignment="Center" Opacity="0.75" />
+                </StackPanel>
+            </Border>
+        </Grid>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
-
+        <TextBox Grid.Row="2" Text="{Binding Error, Mode=OneWay}" IsVisible="{Binding !!Error}"
+                 IsReadOnly="True" TextWrapping="Wrap" MaxHeight="132"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Error details" />
+    </Grid>
 </Window>
