@@ -18,8 +18,22 @@
         </Style>
     </UserControl.Styles>
     <Border Background="#112032" CornerRadius="12" ClipToBounds="True">
-        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-            <Canvas x:Name="GraphCanvas" HorizontalAlignment="Left" VerticalAlignment="Top" />
-        </ScrollViewer>
+        <Grid RowDefinitions="*,Auto">
+            <Canvas x:Name="Viewport" ClipToBounds="True" Background="Transparent"
+                    SizeChanged="ViewportResized" PointerWheelChanged="ZoomWithWheel"
+                    PointerPressed="StartPan" PointerMoved="Pan" PointerReleased="EndPan"
+                    PointerCaptureLost="CaptureLost">
+                <Canvas x:Name="GraphCanvas" RenderTransformOrigin="0%,0%" />
+            </Canvas>
+            <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="#30445B" Padding="10,8">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6">
+                    <Button Content="−" Click="ZoomOut" ToolTip.Tip="Zoom out" AutomationProperties.Name="Zoom out" />
+                    <Button x:Name="ZoomLevel" Content="100%" Click="ResetZoom" MinWidth="72"
+                            HorizontalContentAlignment="Center" ToolTip.Tip="Reset zoom to 100%" />
+                    <Button Content="+" Click="ZoomIn" ToolTip.Tip="Zoom in" AutomationProperties.Name="Zoom in" />
+                    <Button Content="Fit" Click="FitGraph" ToolTip.Tip="Fit all projects in view" />
+                </StackPanel>
+            </Border>
+        </Grid>
     </Border>
 </UserControl>

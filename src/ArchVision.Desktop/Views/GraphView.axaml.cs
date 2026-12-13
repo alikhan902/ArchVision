@@ -4,6 +4,8 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using ArchVision.Desktop.ViewModels;
 using ArchVision.Domain.Models;
@@ -17,14 +19,23 @@ public partial class GraphView : UserControl
     private const double ColumnSpacing = 272;
     private const double RowSpacing = 96;
     private const double CanvasPadding = 32;
-    private const double VerticalLaneSpacing = 6;
+    private const double VerticalLaneSpacing = 8;
     private const double VerticalLaneClearance = 1.5;
     private static readonly IBrush EdgeBrush = new SolidColorBrush(Color.Parse("#9CB7D2"));
+    public static readonly IBrush OutgoingBrush = new SolidColorBrush(Color.Parse("#35CDB0"));
+    public static readonly IBrush IncomingBrush = new SolidColorBrush(Color.Parse("#FFB45F"));
     private static readonly IBrush SelectedEdgeBrush = new SolidColorBrush(Color.Parse("#E5484D"));
-    private static readonly IBrush EdgeHitBrush = new SolidColorBrush(Color.Parse("#00000000"));
+    private static readonly IBrush EdgeHitBrush = Brushes.Transparent;
     private readonly Dictionary<string, Button> buttons = new(StringComparer.Ordinal);
     private readonly List<(ArchitectureEdge Edge, Polyline Line, Polygon Arrow)> edgeVisuals = [];
     private ArchitectureEdge? selectedEdge;
+    private const double ZoomStep = 1.2;
+    private readonly MatrixTransform graphTransform = new();
+    private double zoom = 1;
+    private Point offset;
+    private bool autoFit = true;
+    private IPointer? dragPointer;
+    private Point dragOrigin;
 
     public static readonly StyledProperty<GraphSnapshot?> SnapshotProperty =
         AvaloniaProperty.Register<GraphView, GraphSnapshot?>(nameof(Snapshot));
@@ -47,6 +58,7 @@ public partial class GraphView : UserControl
     public GraphView()
     {
         InitializeComponent();
+        GraphCanvas.RenderTransform = graphTransform;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -66,7 +78,12 @@ public partial class GraphView : UserControl
         if (Snapshot is not { } snapshot || snapshot.Positions.Count == 0)
             return;
 
-        var routePadding = CanvasPadding + (snapshot.Graph.Edges.Count + 1) * VerticalLaneSpacing;
+        var overheadRoutes = snapshot.Graph.Edges.Count(edge =>
+        {
+            var distance = snapshot.Positions[edge.TargetId].X - snapshot.Positions[edge.SourceId].X;
+            return edge.SourceId == edge.TargetId || distance < 0 || distance > 1;
+        });
+        var routePadding = CanvasPadding + overheadRoutes * VerticalLaneSpacing;
         var positions = snapshot.Positions.ToDictionary(
             entry => entry.Key,
             entry => new Point(CanvasPadding + ColumnSpacing * entry.Value.X, routePadding + RowSpacing * entry.Value.Y),
@@ -126,13 +143,20 @@ public partial class GraphView : UserControl
         {
             var button = new Button
             {
+                ZIndex = 3,
                 Width = NodeWidth,
                 Height = NodeHeight,
                 Content = new TextBlock { Text = node.Name, TextTrimming = TextTrimming.CharacterEllipsis },
             };
             button.Classes.Add("project");
             ToolTip.SetTip(button, node.Id);
-            button.Click += (_, _) => SetCurrentValue(SelectedNodeProperty, node);
+            button.Click += (_, _) =>
+            {
+                if (SelectedNode == node)
+                    UpdateSelection();
+                else
+                    SetCurrentValue(SelectedNodeProperty, node);
+            };
             var position = positions[node.Id];
             Canvas.SetLeft(button, position.X);
             Canvas.SetTop(button, position.Y);
@@ -141,20 +165,128 @@ public partial class GraphView : UserControl
         }
 
         UpdateSelection();
-        UpdateEdgeSelection();
+        FitToViewport();
+    }
+
+    private Point ViewCenter => new(Viewport.Bounds.Width / 2, Viewport.Bounds.Height / 2);
+
+    private void FitToViewport()
+    {
+        autoFit = true;
+        if (buttons.Count == 0 || Viewport.Bounds.Width <= 0 || Viewport.Bounds.Height <= 0)
+            return;
+
+        zoom = Math.Min(1, Math.Min(Viewport.Bounds.Width / GraphCanvas.Width,
+            Viewport.Bounds.Height / GraphCanvas.Height));
+        offset = ViewCenter - new Point(GraphCanvas.Width, GraphCanvas.Height) * (zoom / 2);
+        ApplyTransform();
+    }
+
+    private void ViewportResized(object? sender, SizeChangedEventArgs args)
+    {
+        if (autoFit)
+            FitToViewport();
+        else
+        {
+            offset += new Point(args.NewSize.Width - args.PreviousSize.Width,
+                args.NewSize.Height - args.PreviousSize.Height) / 2;
+            ApplyTransform();
+        }
+    }
+
+    private void ApplyTransform()
+    {
+        graphTransform.Matrix = new Matrix(zoom, 0, 0, zoom, offset.X, offset.Y);
+        ZoomLevel.Content = zoom < 0.01 ? "<1%" : $"{zoom * 100:0}%";
+    }
+
+    private void ZoomAt(Point anchor, double requestedZoom)
+    {
+        if (buttons.Count == 0 || dragPointer is not null)
+            return;
+
+        var fit = Math.Min(Viewport.Bounds.Width / GraphCanvas.Width, Viewport.Bounds.Height / GraphCanvas.Height);
+        var next = Math.Clamp(requestedZoom, Math.Min(0.1, fit), 4);
+        if (next == zoom)
+            return;
+
+        // Keep the same point of the diagram under the cursor.
+        autoFit = false;
+        offset = anchor - (anchor - offset) * (next / zoom);
+        zoom = next;
+        ApplyTransform();
+    }
+
+    private void ZoomWithWheel(object? sender, PointerWheelEventArgs args)
+    {
+        ZoomAt(args.GetPosition(Viewport), zoom * Math.Pow(ZoomStep, args.Delta.Y));
+        args.Handled = true;
+    }
+
+    private void ZoomIn(object? sender, RoutedEventArgs args) => ZoomAt(ViewCenter, zoom * ZoomStep);
+    private void ZoomOut(object? sender, RoutedEventArgs args) => ZoomAt(ViewCenter, zoom / ZoomStep);
+    private void ResetZoom(object? sender, RoutedEventArgs args) => ZoomAt(ViewCenter, 1);
+    private void FitGraph(object? sender, RoutedEventArgs args) => FitToViewport();
+
+    private void StartPan(object? sender, PointerPressedEventArgs args)
+    {
+        if (dragPointer is not null || args.Source != Viewport || !args.GetCurrentPoint(Viewport).Properties.IsLeftButtonPressed)
+            return;
+
+        dragOrigin = args.GetPosition(null) - offset;
+        dragPointer = args.Pointer;
+        dragPointer.Capture(Viewport);
+        args.Handled = true;
+    }
+
+    private void Pan(object? sender, PointerEventArgs args)
+    {
+        if (args.Pointer != dragPointer)
+            return;
+
+        autoFit = false;
+        offset = args.GetPosition(null) - dragOrigin;
+        ApplyTransform();
+    }
+
+    private void EndPan(object? sender, PointerReleasedEventArgs args)
+    {
+        if (args.Pointer == dragPointer)
+            args.Pointer.Capture(null);
+    }
+
+    private void CaptureLost(object? sender, PointerCaptureLostEventArgs args)
+    {
+        if (args.Pointer != dragPointer)
+            return;
+
+        dragPointer = null;
     }
 
     private void UpdateSelection()
     {
+        selectedEdge = null;
         foreach (var (id, button) in buttons)
             button.Classes.Set("selected", id == SelectedNode?.Id);
+        UpdateEdgeSelection();
     }
 
     private void UpdateEdgeSelection()
     {
         foreach (var (edge, line, arrow) in edgeVisuals)
         {
-            var brush = ReferenceEquals(edge, selectedEdge) ? SelectedEdgeBrush : EdgeBrush;
+            var brush = EdgeBrush;
+            if (ReferenceEquals(edge, selectedEdge))
+                brush = SelectedEdgeBrush;
+            else if (edge.SourceId == SelectedNode?.Id)
+                brush = OutgoingBrush;
+            else if (edge.TargetId == SelectedNode?.Id)
+                brush = IncomingBrush;
+
+            var highlighted = brush != EdgeBrush;
+            line.Opacity = arrow.Opacity = highlighted || SelectedNode is null ? 1 : 0.35;
+            line.StrokeThickness = highlighted ? 2.5 : 1.5;
+            line.ZIndex = arrow.ZIndex = highlighted ? 1 : 0;
             line.Stroke = brush;
             arrow.Fill = brush;
         }
@@ -258,45 +390,18 @@ public partial class GraphView : UserControl
     {
         var start = source + new Point(NodeWidth, GetEdgeOffset(sourceEdgeCount, sourceEdgeIndex));
         Point[] points;
-        if (source == target)
+        var end = target + new Point(targetOnRightSide ? NodeWidth : 0,
+            GetEdgeOffset(targetEdgeCount, targetEdgeIndex));
+        if (targetOnRightSide || target.X == source.X + ColumnSpacing)
         {
-            var end = target + new Point(0, GetEdgeOffset(targetEdgeCount, targetEdgeIndex));
-            var routeY = ReserveHorizontalLane(occupiedHorizontals, CanvasPadding / 2,
-                CanvasPadding / 2, routePadding - 8, start.X, end.X);
-            var sourceLane = ReserveVerticalLane(occupiedVerticals, start.X + 20,
-                source.X + NodeWidth + 2, source.X + ColumnSpacing - 2, start.Y, routeY);
-            var targetLane = ReserveVerticalLane(occupiedVerticals, end.X - 14,
-                Math.Max(1, target.X - ColumnSpacing + NodeWidth + 2), target.X - 2, routeY, end.Y);
-            points = [start, new Point(sourceLane, start.Y), new Point(sourceLane, routeY),
-                new Point(targetLane, routeY), new Point(targetLane, end.Y), end];
-        }
-        else if (target.X == source.X + ColumnSpacing)
-        {
-            var end = target + new Point(0, GetEdgeOffset(targetEdgeCount, targetEdgeIndex));
-            var routeY = ReserveHorizontalLane(occupiedHorizontals, (start.Y + end.Y) / 2,
-                0, GraphCanvas.Height, start.X, end.X);
-            var sourceLane = ReserveVerticalLane(occupiedVerticals, start.X + 16,
-                source.X + NodeWidth + 2, target.X - 2, start.Y, routeY);
-            var targetLane = ReserveVerticalLane(occupiedVerticals, end.X - 16,
-                source.X + NodeWidth + 2, target.X - 2, routeY, end.Y);
-            points = [start, new Point(sourceLane, start.Y), new Point(sourceLane, routeY),
-                new Point(targetLane, routeY), new Point(targetLane, end.Y), end];
-        }
-        else if (targetOnRightSide)
-        {
-            var end = target + new Point(NodeWidth, GetEdgeOffset(targetEdgeCount, targetEdgeIndex));
-            var routeY = ReserveHorizontalLane(occupiedHorizontals, (start.Y + end.Y) / 2,
-                0, GraphCanvas.Height, start.X, end.X);
-            var sourceLane = ReserveVerticalLane(occupiedVerticals, start.X + 20,
-                source.X + NodeWidth + 2, source.X + ColumnSpacing - 2, start.Y, routeY);
-            var targetLane = ReserveVerticalLane(occupiedVerticals, end.X + 20,
-                target.X + NodeWidth + 2, target.X + ColumnSpacing - 2, routeY, end.Y);
-            points = [start, new Point(sourceLane, start.Y), new Point(sourceLane, routeY),
-                new Point(targetLane, routeY), new Point(targetLane, end.Y), end];
+            // Reserve the entire bend so another edge cannot share part of its vertical run.
+            var preferredX = targetOnRightSide ? start.X + 20 : (start.X + end.X) / 2;
+            var bend = ReserveVerticalLane(occupiedVerticals, preferredX,
+                start.X + 12, source.X + ColumnSpacing - 12, start.Y, end.Y);
+            points = [start, new Point(bend, start.Y), new Point(bend, end.Y), end];
         }
         else
         {
-            var end = target + new Point(0, GetEdgeOffset(targetEdgeCount, targetEdgeIndex));
             var routeY = ReserveHorizontalLane(occupiedHorizontals, CanvasPadding / 2,
                 CanvasPadding / 2, routePadding - 8, start.X, end.X);
             var sourceLane = ReserveVerticalLane(occupiedVerticals, start.X + 16,
@@ -307,6 +412,7 @@ public partial class GraphView : UserControl
                 new Point(targetLane, routeY), new Point(targetLane, end.Y), end];
         }
 
+        GraphCanvas.Width = Math.Max(GraphCanvas.Width, points.Max(point => point.X) + CanvasPadding);
         var last = points[^1];
         var direction = last - points[^2];
         var length = Math.Sqrt(direction.X * direction.X + direction.Y * direction.Y);
@@ -318,9 +424,12 @@ public partial class GraphView : UserControl
         {
             Points = points,
             Stroke = EdgeHitBrush,
-            StrokeThickness = 12,
+            ZIndex = 2,
+            StrokeThickness = 8,
             IsHitTestVisible = true,
         };
+        ToolTip.SetTip(hitTarget, $"{System.IO.Path.GetFileNameWithoutExtension(edge.SourceId)} → " +
+            System.IO.Path.GetFileNameWithoutExtension(edge.TargetId));
         hitTarget.PointerPressed += (_, eventArgs) =>
         {
             selectedEdge = ReferenceEquals(selectedEdge, edge) ? null : edge;

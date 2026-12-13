@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ArchVision.Desktop.ViewModels"
+             xmlns:views="using:ArchVision.Desktop.Views"
              xmlns:domain="using:ArchVision.Domain.Models"
              x:Class="ArchVision.Desktop.Views.NodeDetailsView"
              x:DataType="vm:NodeDetails"
@@ -20,11 +21,17 @@
                     <SelectableTextBlock Text="{Binding Project.Id}" TextWrapping="Wrap" Opacity="0.75" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding References.Count, StringFormat='References ({0})'}" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Ellipse Width="10" Height="10" Fill="{x:Static views:GraphView.OutgoingBrush}" />
+                        <TextBlock Text="{Binding References.Count, StringFormat='References ({0})'}" FontWeight="SemiBold" />
+                    </StackPanel>
                     <ItemsControl ItemsSource="{Binding References}" ItemTemplate="{StaticResource ProjectEntry}" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding ReferencedBy.Count, StringFormat='Referenced by ({0})'}" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Ellipse Width="10" Height="10" Fill="{x:Static views:GraphView.IncomingBrush}" />
+                        <TextBlock Text="{Binding ReferencedBy.Count, StringFormat='Referenced by ({0})'}" FontWeight="SemiBold" />
+                    </StackPanel>
                     <ItemsControl ItemsSource="{Binding ReferencedBy}" ItemTemplate="{StaticResource ProjectEntry}" />
                 </StackPanel>
             </StackPanel>
