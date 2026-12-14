@@ -18,20 +18,31 @@
         </Style>
     </UserControl.Styles>
     <Border Background="#112032" CornerRadius="12" ClipToBounds="True">
-        <Grid RowDefinitions="*,Auto">
-            <Canvas x:Name="Viewport" ClipToBounds="True" Background="Transparent"
+        <Grid RowDefinitions="Auto,*,Auto">
+            <StackPanel x:Name="TypeTools" IsVisible="False" Margin="12,10,12,0" Spacing="6">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <TextBox x:Name="TypeQuery" PlaceholderText="Тип или пространство имён" KeyDown="SearchKeyDown" />
+                    <Button Grid.Column="1" Content="Найти далее" Click="FindNext" />
+                </Grid>
+                <TextBlock x:Name="SearchResult" Foreground="#D2E5FB" FontSize="12" TextWrapping="Wrap" />
+                <TextBlock x:Name="NamespaceLegend" Text="A → B означает, что A использует B. Список типов можно раскрыть справа."
+                           Foreground="#D2E5FB" FontSize="12" TextWrapping="Wrap" />
+                <TextBlock x:Name="TypeLegend" Text="Наведите курсор на стрелку, чтобы узнать тип связи." Foreground="#D2E5FB"
+                           FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+            <Canvas Grid.Row="1" x:Name="Viewport" ClipToBounds="True" Background="Transparent"
                     SizeChanged="ViewportResized" PointerWheelChanged="ZoomWithWheel"
                     PointerPressed="StartPan" PointerMoved="Pan" PointerReleased="EndPan"
                     PointerCaptureLost="CaptureLost">
                 <Canvas x:Name="GraphCanvas" RenderTransformOrigin="0%,0%" />
             </Canvas>
-            <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="#30445B" Padding="10,8">
+            <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="#30445B" Padding="10,8">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6">
-                    <Button Content="−" Click="ZoomOut" ToolTip.Tip="Zoom out" AutomationProperties.Name="Zoom out" />
+                    <Button Content="−" Click="ZoomOut" ToolTip.Tip="Уменьшить" AutomationProperties.Name="Уменьшить" />
                     <Button x:Name="ZoomLevel" Content="100%" Click="ResetZoom" MinWidth="72"
-                            HorizontalContentAlignment="Center" ToolTip.Tip="Reset zoom to 100%" />
-                    <Button Content="+" Click="ZoomIn" ToolTip.Tip="Zoom in" AutomationProperties.Name="Zoom in" />
-                    <Button Content="Fit" Click="FitGraph" ToolTip.Tip="Fit all projects in view" />
+                            HorizontalContentAlignment="Center" ToolTip.Tip="Вернуть масштаб 100%" />
+                    <Button Content="+" Click="ZoomIn" ToolTip.Tip="Увеличить" AutomationProperties.Name="Увеличить" />
+                    <Button Content="Сброс" Click="FitGraph" ToolTip.Tip="Показать весь граф" />
                 </StackPanel>
             </Border>
         </Grid>

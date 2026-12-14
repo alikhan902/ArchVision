@@ -25,7 +25,8 @@ public partial class App : Avalonia.Application
                 DataContext = new MainViewModel(
                     new GraphService(new MsBuildProjectAnalyzer()),
                     new VisualizationService(new LayeredGraphLayoutService()),
-                    new JsonExporter()),
+                    new JsonExporter(),
+                    new RoslynProjectAnalyzer()),
             };
         }
 

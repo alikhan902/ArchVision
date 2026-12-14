@@ -12,27 +12,37 @@
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
             <StackPanel Spacing="4" VerticalAlignment="Center">
                 <TextBlock Text="ArchVision" FontSize="26" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Status}" Opacity="0.75" />
+                <Button Content="← К проектам" Command="{Binding BackToProjectsCommand}"
+                        IsVisible="{Binding ShowBack}" IsEnabled="{Binding CanOpen}" />
+                <TextBlock TextWrapping="Wrap" Text="{Binding Status}" Opacity="0.75" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <Button Content="Open folder" IsEnabled="{Binding CanOpen}" Click="OpenFolder" />
-                <Button Classes="accent" Content="Open .csproj" IsEnabled="{Binding CanOpen}" Click="OpenProject" />
-                <Button Content="Cancel" IsVisible="{Binding IsAnalyzing}" Click="CancelAnalysis" />
-                <Button Content="Export JSON" IsEnabled="{Binding CanExport}" Click="ExportGraph" />
+                <Button Classes="accent" Content="Открыть папку" IsEnabled="{Binding CanOpen}" Click="OpenFolder" />
+                <Button Content="Отмена" IsVisible="{Binding IsAnalyzing}" Click="CancelAnalysis" />
+                <Button Content="Экспорт в JSON" IsEnabled="{Binding CanExport}" Click="ExportGraph" />
             </StackPanel>
         </Grid>
 
         <Grid Grid.Row="1">
-            <Grid ColumnDefinitions="*,280" ColumnSpacing="16" IsVisible="{Binding HasGraph}">
-                <views:GraphView Snapshot="{Binding Graph}" SelectedNode="{Binding SelectedNode, Mode=TwoWay}" />
-                <views:NodeDetailsView Grid.Column="1" DataContext="{Binding Details}" />
+            <Grid RowDefinitions="Auto,*" RowSpacing="8" IsVisible="{Binding HasGraph}">
+                <TabStrip SelectedIndex="{Binding SelectedTab, Mode=TwoWay}" IsEnabled="{Binding CanOpen}">
+                    <TabStripItem Content="Проекты и типы" />
+                    <TabStripItem Content="Связи между слоями" />
+                    <TabStripItem Content="Пространства имён" />
+                </TabStrip>
+                <TextBlock Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Text="Связей не найдено." IsVisible="{Binding !HasNodes}" />
+                <Grid Grid.Row="1" ColumnDefinitions="*,280" ColumnSpacing="16" IsVisible="{Binding HasNodes}">
+                    <views:GraphView Snapshot="{Binding Graph}" SelectedNode="{Binding SelectedNode, Mode=TwoWay}" />
+                    <views:NodeDetailsView Grid.Column="1" DataContext="{Binding Details}" />
+                </Grid>
             </Grid>
             <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     BorderThickness="1" CornerRadius="12" IsVisible="{Binding !HasGraph}">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="20">
-                    <TextBlock Text="Project dependencies" FontSize="22" FontWeight="SemiBold"
+                    <TextBlock Text="Зависимости проектов" FontSize="22" FontWeight="SemiBold"
                                HorizontalAlignment="Center" />
-                    <TextBlock Text="Open a project or folder to explore the system."
+                    <TextBlock Text="Выберите папку с проектами C#, чтобы увидеть их связи."
                                TextWrapping="Wrap" TextAlignment="Center" Opacity="0.75" />
                 </StackPanel>
             </Border>
@@ -40,6 +50,6 @@
 
         <TextBox Grid.Row="2" Text="{Binding Error, Mode=OneWay}" IsVisible="{Binding !!Error}"
                  IsReadOnly="True" TextWrapping="Wrap" MaxHeight="132"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Error details" />
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Сведения об ошибке" />
     </Grid>
 </Window>

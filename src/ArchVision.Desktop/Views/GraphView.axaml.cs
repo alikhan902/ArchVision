@@ -3,12 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
+
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using ArchVision.Desktop.ViewModels;
 using ArchVision.Domain.Models;
+using ArchVision.Domain.Enums;
 
 namespace ArchVision.Desktop.Views;
 
@@ -20,15 +21,17 @@ public partial class GraphView : UserControl
     private const double RowSpacing = 96;
     private const double CanvasPadding = 32;
     private const double VerticalLaneSpacing = 8;
-    private const double VerticalLaneClearance = 1.5;
     private static readonly IBrush EdgeBrush = new SolidColorBrush(Color.Parse("#9CB7D2"));
     public static readonly IBrush OutgoingBrush = new SolidColorBrush(Color.Parse("#35CDB0"));
     public static readonly IBrush IncomingBrush = new SolidColorBrush(Color.Parse("#FFB45F"));
-    private static readonly IBrush SelectedEdgeBrush = new SolidColorBrush(Color.Parse("#E5484D"));
-    private static readonly IBrush EdgeHitBrush = Brushes.Transparent;
+
+
     private readonly Dictionary<string, Button> buttons = new(StringComparer.Ordinal);
-    private readonly List<(ArchitectureEdge Edge, Polyline Line, Polygon Arrow)> edgeVisuals = [];
-    private ArchitectureEdge? selectedEdge;
+    private EdgeLayer? edges;
+    private Route? hoveredRoute;
+    private string? highlightedNode;
+    private readonly Dictionary<(int Column, int Row), ArchitectureNode> cells = new();
+    private NodeOverview? overview;
     private const double ZoomStep = 1.2;
     private readonly MatrixTransform graphTransform = new();
     private double zoom = 1;
@@ -72,21 +75,26 @@ public partial class GraphView : UserControl
 
     private void DrawGraph()
     {
+        var kind = Snapshot?.Graph.Nodes.FirstOrDefault()?.Type;
+        TypeTools.IsVisible = kind is NodeType.Type or NodeType.Namespace;
+        NamespaceLegend.IsVisible = kind == NodeType.Namespace;
+        TypeLegend.IsVisible = kind == NodeType.Type;
+        TypeQuery.PlaceholderText = kind == NodeType.Namespace ? "Пространство имён" : "Тип или пространство имён";
+        TypeQuery.Text = null;
+        SearchResult.Text = null;
         GraphCanvas.Children.Clear();
         buttons.Clear();
-        edgeVisuals.Clear();
+        cells.Clear();
+        edges = null;
+        overview = null;
+        hoveredRoute = null;
+        ToolTip.SetTip(Viewport, null);
         if (Snapshot is not { } snapshot || snapshot.Positions.Count == 0)
             return;
 
-        var overheadRoutes = snapshot.Graph.Edges.Count(edge =>
-        {
-            var distance = snapshot.Positions[edge.TargetId].X - snapshot.Positions[edge.SourceId].X;
-            return edge.SourceId == edge.TargetId || distance < 0 || distance > 1;
-        });
-        var routePadding = CanvasPadding + overheadRoutes * VerticalLaneSpacing;
         var positions = snapshot.Positions.ToDictionary(
             entry => entry.Key,
-            entry => new Point(CanvasPadding + ColumnSpacing * entry.Value.X, routePadding + RowSpacing * entry.Value.Y),
+            entry => new Point(CanvasPadding + ColumnSpacing * entry.Value.X, CanvasPadding + RowSpacing * entry.Value.Y),
             StringComparer.Ordinal);
         GraphCanvas.Width = positions.Values.Max(point => point.X) + NodeWidth + 2 * CanvasPadding;
         GraphCanvas.Height = positions.Values.Max(point => point.Y) + NodeHeight + CanvasPadding;
@@ -122,9 +130,10 @@ public partial class GraphView : UserControl
                 edgePortIndices[(port.Index, port.IsSource)] = portIndex++;
         }
 
-        var occupiedVerticals = new List<(double X, double Top, double Bottom)>();
-        var occupiedHorizontals = new List<(double Y, double Left, double Right)>();
+        var occupiedVerticals = new Lanes();
+        var occupiedHorizontals = new Lanes();
 
+        var routes = new List<Route>(indexedEdges.Length);
         foreach (var item in indexedEdges)
         {
             var edge = item.Edge;
@@ -134,38 +143,118 @@ public partial class GraphView : UserControl
                 NodeId: edge.TargetId,
                 IsRightSide: edge.SourceId != edge.TargetId && source.X == target.X);
             var sourcePort = (NodeId: edge.SourceId, IsRightSide: true);
-            AddEdge(edge, source, target, edgePortCounts[sourcePort], edgePortIndices[(item.Index, true)],
+            routes.Add(CreateRoute(edge, source, target, edgePortCounts[sourcePort], edgePortIndices[(item.Index, true)],
                 edgePortCounts[targetPort], edgePortIndices[(item.Index, false)], targetPort.IsRightSide,
-                occupiedVerticals, occupiedHorizontals, routePadding);
+                occupiedVerticals, occupiedHorizontals));
         }
 
+        edges = new EdgeLayer(routes) { Width = GraphCanvas.Width, Height = GraphCanvas.Height };
+        GraphCanvas.Children.Add(edges);
         foreach (var node in snapshot.Graph.Nodes)
         {
-            var button = new Button
-            {
-                ZIndex = 3,
-                Width = NodeWidth,
-                Height = NodeHeight,
-                Content = new TextBlock { Text = node.Name, TextTrimming = TextTrimming.CharacterEllipsis },
-            };
-            button.Classes.Add("project");
-            ToolTip.SetTip(button, node.Id);
-            button.Click += (_, _) =>
-            {
-                if (SelectedNode == node)
-                    UpdateSelection();
-                else
-                    SetCurrentValue(SelectedNodeProperty, node);
-            };
-            var position = positions[node.Id];
-            Canvas.SetLeft(button, position.X);
-            Canvas.SetTop(button, position.Y);
-            GraphCanvas.Children.Add(button);
-            buttons.Add(node.Id, button);
+            var cell = snapshot.Positions[node.Id];
+            cells.Add(((int)cell.X, (int)cell.Y), node);
         }
 
         UpdateSelection();
         FitToViewport();
+    }
+
+    private Button CreateButton(ArchitectureNode node, Point position)
+    {
+        var button = new Button
+        {
+            ZIndex = 3,
+            Width = NodeWidth,
+            Height = NodeHeight,
+            HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        };
+        var title = new TextBlock { Text = GraphLabels.Name(node), TextAlignment = TextAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis };
+        var layer = node.DisplayLayer;
+        if (node.Type == NodeType.Namespace && node.Name.LastIndexOf('.') is var dot && dot > 0)
+        {
+            title.Text = node.Name[(dot + 1)..];
+            layer = node.Name[..dot];
+        }
+        if (layer is { } layerName)
+        {
+            button.Content = new StackPanel
+            {
+                Children =
+                {
+                    title,
+                    new TextBlock { Text = layerName, TextAlignment = TextAlignment.Center, FontSize = 11, Opacity = 0.8,
+                        TextTrimming = TextTrimming.CharacterEllipsis },
+                },
+            };
+        }
+        else
+            button.Content = title;
+        button.Classes.Add("project");
+        if (node.Type == NodeType.Project)
+        {
+            ToolTip.SetTip(button, $"{node.Id}\nДважды щёлкните, чтобы увидеть типы проекта");
+            button.AddHandler(PointerPressedEvent, async (_, args) =>
+            {
+                if (args.ClickCount == 2 && args.GetCurrentPoint(button).Properties.IsLeftButtonPressed &&
+                    DataContext is MainViewModel model)
+                    await model.OpenTypesAsync(node);
+            }, RoutingStrategies.Tunnel);
+        }
+        else
+        {
+            ToolTip.SetTip(button, node.Id);
+        }
+        button.Click += (_, _) =>
+        {
+            if (SelectedNode == node)
+                UpdateSelection();
+            else
+                SetCurrentValue(SelectedNodeProperty, node);
+        };
+        Canvas.SetLeft(button, position.X);
+        Canvas.SetTop(button, position.Y);
+        button.Classes.Set("selected", node.Id == SelectedNode?.Id);
+        return button;
+    }
+
+    private void SearchKeyDown(object? sender, KeyEventArgs args)
+    {
+        if (args.Key == Key.Enter)
+        {
+            FindNext(sender, args);
+            args.Handled = true;
+        }
+    }
+
+    private void FindNext(object? sender, RoutedEventArgs args)
+    {
+        var query = TypeQuery.Text?.Trim();
+        if (Snapshot is null || string.IsNullOrEmpty(query))
+        {
+            SearchResult.Text = null;
+            return;
+        }
+
+        var matches = Snapshot.Graph.Nodes.Where(node =>
+            node.Id.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (matches.Length == 0)
+        {
+            SearchResult.Text = "Ничего не найдено";
+            return;
+        }
+
+        var index = (Array.FindIndex(matches, node => node == SelectedNode) + 1) % matches.Length;
+        var match = matches[index];
+        SearchResult.Text = $"{index + 1} из {matches.Length} · {GraphLabels.Name(match)}";
+        SetCurrentValue(SelectedNodeProperty, match);
+        var position = Position(match);
+        autoFit = false;
+        zoom = Math.Max(1, zoom);
+        offset = ViewCenter - new Point(position.X + NodeWidth / 2,
+            position.Y + NodeHeight / 2) * zoom;
+        ApplyTransform();
     }
 
     private Point ViewCenter => new(Viewport.Bounds.Width / 2, Viewport.Bounds.Height / 2);
@@ -173,7 +262,7 @@ public partial class GraphView : UserControl
     private void FitToViewport()
     {
         autoFit = true;
-        if (buttons.Count == 0 || Viewport.Bounds.Width <= 0 || Viewport.Bounds.Height <= 0)
+        if (cells.Count == 0 || Viewport.Bounds.Width <= 0 || Viewport.Bounds.Height <= 0)
             return;
 
         zoom = Math.Min(1, Math.Min(Viewport.Bounds.Width / GraphCanvas.Width,
@@ -197,12 +286,13 @@ public partial class GraphView : UserControl
     private void ApplyTransform()
     {
         graphTransform.Matrix = new Matrix(zoom, 0, 0, zoom, offset.X, offset.Y);
+        RefreshNodes();
         ZoomLevel.Content = zoom < 0.01 ? "<1%" : $"{zoom * 100:0}%";
     }
 
     private void ZoomAt(Point anchor, double requestedZoom)
     {
-        if (buttons.Count == 0 || dragPointer is not null)
+        if (cells.Count == 0 || dragPointer is not null)
             return;
 
         var fit = Math.Min(Viewport.Bounds.Width / GraphCanvas.Width, Viewport.Bounds.Height / GraphCanvas.Height);
@@ -233,6 +323,19 @@ public partial class GraphView : UserControl
         if (dragPointer is not null || args.Source != Viewport || !args.GetCurrentPoint(Viewport).Properties.IsLeftButtonPressed)
             return;
 
+        var position = args.GetPosition(GraphCanvas);
+        if (overview is not null && NodeAt(position) is { } node)
+        {
+            if (SelectedNode == node)
+                UpdateSelection();
+            else
+                SetCurrentValue(SelectedNodeProperty, node);
+            if (args.ClickCount == 2 && node.Type == NodeType.Project && DataContext is MainViewModel model)
+                _ = model.OpenTypesAsync(node);
+            args.Handled = true;
+            return;
+        }
+
         dragOrigin = args.GetPosition(null) - offset;
         dragPointer = args.Pointer;
         dragPointer.Capture(Viewport);
@@ -241,6 +344,11 @@ public partial class GraphView : UserControl
 
     private void Pan(object? sender, PointerEventArgs args)
     {
+        if (dragPointer is null)
+        {
+            UpdateTooltip(args.GetPosition(GraphCanvas));
+            return;
+        }
         if (args.Pointer != dragPointer)
             return;
 
@@ -265,117 +373,57 @@ public partial class GraphView : UserControl
 
     private void UpdateSelection()
     {
-        selectedEdge = null;
-        foreach (var (id, button) in buttons)
-            button.Classes.Set("selected", id == SelectedNode?.Id);
-        UpdateEdgeSelection();
-    }
-
-    private void UpdateEdgeSelection()
-    {
-        foreach (var (edge, line, arrow) in edgeVisuals)
-        {
-            var brush = EdgeBrush;
-            if (ReferenceEquals(edge, selectedEdge))
-                brush = SelectedEdgeBrush;
-            else if (edge.SourceId == SelectedNode?.Id)
-                brush = OutgoingBrush;
-            else if (edge.TargetId == SelectedNode?.Id)
-                brush = IncomingBrush;
-
-            var highlighted = brush != EdgeBrush;
-            line.Opacity = arrow.Opacity = highlighted || SelectedNode is null ? 1 : 0.35;
-            line.StrokeThickness = highlighted ? 2.5 : 1.5;
-            line.ZIndex = arrow.ZIndex = highlighted ? 1 : 0;
-            line.Stroke = brush;
-            arrow.Fill = brush;
-        }
+        if (highlightedNode is not null && buttons.TryGetValue(highlightedNode, out var previous))
+            previous.Classes.Remove("selected");
+        highlightedNode = SelectedNode?.Id;
+        if (highlightedNode is not null && buttons.TryGetValue(highlightedNode, out var current))
+            current.Classes.Add("selected");
+        overview?.InvalidateVisual();
+        edges?.SelectNode(highlightedNode);
     }
 
     private static double GetEdgeOffset(int count, int index) => NodeHeight / count * (index + 0.5);
 
-    private static double ReserveHorizontalLane(
-        List<(double Y, double Left, double Right)> occupied,
-        double preferredY,
-        double minY,
-        double maxY,
-        double startX,
-        double endX)
+    private sealed class Lanes
     {
-        var left = Math.Min(startX, endX);
-        var right = Math.Max(startX, endX);
-        bool IsAvailable(double y) => !occupied.Any(line =>
-            Math.Abs(line.Y - y) < VerticalLaneClearance && left < line.Right && right > line.Left);
+        private readonly Dictionary<double, List<(double Start, double End)>> segments = new();
 
-        foreach (var spacing in new[] { VerticalLaneSpacing, 2.0 })
+        public double Reserve(double preferred, double min, double max, double from, double to)
         {
-            var maxSteps = (int)Math.Ceiling((maxY - minY) / spacing);
-            for (var step = 0; step <= maxSteps; step++)
-            {
-                var offset = step * spacing;
-                var below = preferredY + offset;
-                if (below >= minY && below <= maxY && IsAvailable(below))
-                {
-                    occupied.Add((below, left, right));
-                    return below;
-                }
+            if (from == to)
+                return preferred;
 
-                var above = preferredY - offset;
-                if (step > 0 && above >= minY && above <= maxY && IsAvailable(above))
+            var start = Math.Min(from, to);
+            var end = Math.Max(from, to);
+            // All lane coordinates lie on a two-pixel grid. Only inspect segments in this lane.
+            foreach (var spacing in new[] { VerticalLaneSpacing, 2.0 })
+            {
+                for (var delta = 0d; delta <= max - min; delta += spacing)
                 {
-                    occupied.Add((above, left, right));
-                    return above;
+                    if (TryReserve(preferred + delta))
+                        return preferred + delta;
+                    if (delta > 0 && TryReserve(preferred - delta))
+                        return preferred - delta;
                 }
             }
-        }
 
-        occupied.Add((preferredY, left, right));
-        return preferredY;
-    }
+            return preferred;
 
-    private static double ReserveVerticalLane(
-        List<(double X, double Top, double Bottom)> occupied,
-        double preferredX,
-        double minX,
-        double maxX,
-        double startY,
-        double endY)
-    {
-        var top = Math.Min(startY, endY);
-        var bottom = Math.Max(startY, endY);
-        if (top == bottom)
-            return preferredX;
-
-        bool IsAvailable(double x) => !occupied.Any(line =>
-            Math.Abs(line.X - x) < VerticalLaneClearance && top < line.Bottom && bottom > line.Top);
-
-        foreach (var spacing in new[] { VerticalLaneSpacing, 2.0 })
-        {
-            var maxSteps = (int)Math.Ceiling((maxX - minX) / spacing);
-            for (var step = 0; step <= maxSteps; step++)
+            bool TryReserve(double coordinate)
             {
-                var offset = step * spacing;
-                var right = preferredX + offset;
-                if (right >= minX && right <= maxX && IsAvailable(right))
-                {
-                    occupied.Add((right, top, bottom));
-                    return right;
-                }
-
-                var left = preferredX - offset;
-                if (step > 0 && left >= minX && left <= maxX && IsAvailable(left))
-                {
-                    occupied.Add((left, top, bottom));
-                    return left;
-                }
+                if (coordinate < min || coordinate > max)
+                    return false;
+                if (!segments.TryGetValue(coordinate, out var lane))
+                    segments[coordinate] = lane = [];
+                if (lane.Any(segment => start < segment.End && end > segment.Start))
+                    return false;
+                lane.Add((start, end));
+                return true;
             }
         }
-
-        occupied.Add((preferredX, top, bottom));
-        return preferredX;
     }
 
-    private void AddEdge(
+    private Route CreateRoute(
         ArchitectureEdge edge,
         Point source,
         Point target,
@@ -384,9 +432,8 @@ public partial class GraphView : UserControl
         int targetEdgeCount,
         int targetEdgeIndex,
         bool targetOnRightSide,
-        List<(double X, double Top, double Bottom)> occupiedVerticals,
-        List<(double Y, double Left, double Right)> occupiedHorizontals,
-        double routePadding)
+        Lanes occupiedVerticals,
+        Lanes occupiedHorizontals)
     {
         var start = source + new Point(NodeWidth, GetEdgeOffset(sourceEdgeCount, sourceEdgeIndex));
         Point[] points;
@@ -396,50 +443,25 @@ public partial class GraphView : UserControl
         {
             // Reserve the entire bend so another edge cannot share part of its vertical run.
             var preferredX = targetOnRightSide ? start.X + 20 : (start.X + end.X) / 2;
-            var bend = ReserveVerticalLane(occupiedVerticals, preferredX,
+            var bend = occupiedVerticals.Reserve(preferredX,
                 start.X + 12, source.X + ColumnSpacing - 12, start.Y, end.Y);
             points = [start, new Point(bend, start.Y), new Point(bend, end.Y), end];
         }
         else
         {
-            var routeY = ReserveHorizontalLane(occupiedHorizontals, CanvasPadding / 2,
-                CanvasPadding / 2, routePadding - 8, start.X, end.X);
-            var sourceLane = ReserveVerticalLane(occupiedVerticals, start.X + 16,
+            // Route long connections in the nearest gap between rows.
+            var gap = source.Y < target.Y ? source.Y + NodeHeight + 24 : source.Y - 24;
+            var routeY = occupiedHorizontals.Reserve(gap,
+                Math.Max(4, gap - 18), gap + 18, Math.Min(start.X, end.X) - 20, Math.Max(start.X, end.X) + 20);
+            var sourceLane = occupiedVerticals.Reserve(start.X + 16,
                 source.X + NodeWidth + 2, source.X + ColumnSpacing - 2, start.Y, routeY);
-            var targetLane = ReserveVerticalLane(occupiedVerticals, end.X - 14,
+            var targetLane = occupiedVerticals.Reserve(end.X - 14,
                 Math.Max(1, target.X - ColumnSpacing + NodeWidth + 2), target.X - 2, routeY, end.Y);
             points = [start, new Point(sourceLane, start.Y), new Point(sourceLane, routeY),
                 new Point(targetLane, routeY), new Point(targetLane, end.Y), end];
         }
 
         GraphCanvas.Width = Math.Max(GraphCanvas.Width, points.Max(point => point.X) + CanvasPadding);
-        var last = points[^1];
-        var direction = last - points[^2];
-        var length = Math.Sqrt(direction.X * direction.X + direction.Y * direction.Y);
-        var arrowBase = last - direction / length * 9;
-        var normal = new Point(-direction.Y / length * 4, direction.X / length * 4);
-        var line = new Polyline { Points = points, Stroke = EdgeBrush, StrokeThickness = 1.5 };
-        var arrow = new Polygon { Points = [last, arrowBase + normal, arrowBase - normal], Fill = EdgeBrush };
-        var hitTarget = new Polyline
-        {
-            Points = points,
-            Stroke = EdgeHitBrush,
-            ZIndex = 2,
-            StrokeThickness = 8,
-            IsHitTestVisible = true,
-        };
-        ToolTip.SetTip(hitTarget, $"{System.IO.Path.GetFileNameWithoutExtension(edge.SourceId)} → " +
-            System.IO.Path.GetFileNameWithoutExtension(edge.TargetId));
-        hitTarget.PointerPressed += (_, eventArgs) =>
-        {
-            selectedEdge = ReferenceEquals(selectedEdge, edge) ? null : edge;
-            UpdateEdgeSelection();
-            eventArgs.Handled = true;
-        };
-
-        GraphCanvas.Children.Add(line);
-        GraphCanvas.Children.Add(arrow);
-        GraphCanvas.Children.Add(hitTarget);
-        edgeVisuals.Add((edge, line, arrow));
+        return new Route(edge, points);
     }
 }
