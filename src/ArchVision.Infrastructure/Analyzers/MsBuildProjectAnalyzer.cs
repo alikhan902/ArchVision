@@ -22,7 +22,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         var root = Path.GetFullPath(projectPath);
         var isDirectory = Directory.Exists(root);
         if (!isDirectory && !IsCSharpProject(root))
-            throw new ArgumentException("Choose a .csproj file.", nameof(projectPath));
+            throw new ArgumentException("Выберите файл .csproj.", nameof(projectPath));
 
         var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         var projects = new Dictionary<string, ArchitectureNode>(comparer);
@@ -41,7 +41,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         }
 
         if (!isDirectory && !File.Exists(root))
-            throw new FileNotFoundException($"Project file not found: {root}", root);
+            throw new FileNotFoundException($"Не найден файл проекта {root}", root);
 
         var directory = isDirectory ? root : FindRepositoryDirectory(Path.GetDirectoryName(root)!);
         foreach (var project in DiscoverProjects(directory, cancellationToken).Order(comparer))
@@ -49,19 +49,33 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         if (!isDirectory)
             Visit(root);
         if (projects.Count == 0)
-            throw new InvalidOperationException($"No C# projects found in {directory}.");
-        while (pending.TryDequeue(out var source))
+            throw new InvalidOperationException($"В папке «{directory}» нет проектов C#.");
+        var parallel = new ParallelOptions
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!File.Exists(source.Id))
-                throw new FileNotFoundException($"Project file not found: {source.Id}", source.Id);
-
-            var references = await ReadReferencesAsync(source.Id, comparer, cancellationToken)
-                .ConfigureAwait(false);
-            foreach (var path in references.Order(comparer))
+            CancellationToken = cancellationToken,
+            MaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount),
+        };
+        while (pending.Count > 0)
+        {
+            var batch = pending.ToArray();
+            pending.Clear();
+            var results = new HashSet<string>[batch.Length];
+            await Parallel.ForEachAsync(Enumerable.Range(0, batch.Length), parallel, async (index, token) =>
             {
-                var target = Visit(path);
-                edges.Add(new ArchitectureEdge(source.Id, target.Id, DependencyType.Reference));
+                var path = batch[index].Id;
+                if (!File.Exists(path))
+                    throw new FileNotFoundException($"Не найден файл проекта {path}", path);
+                results[index] = await ReadReferencesAsync(path, comparer, token);
+            });
+
+            // Publish in discovery order even if MSBuild evaluations finish out of order.
+            for (var index = 0; index < batch.Length; index++)
+            {
+                foreach (var path in results[index].Order(comparer))
+                {
+                    var target = Visit(path);
+                    edges.Add(new ArchitectureEdge(batch[index].Id, target.Id, DependencyType.Reference));
+                }
             }
         }
 
@@ -141,8 +155,8 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         }
     }
 
-    private static async Task<JsonDocument> EvaluateAsync(
-        string projectPath, string? framework, CancellationToken cancellationToken)
+    internal static async Task<JsonDocument> EvaluateAsync(
+        string projectPath, string? framework, CancellationToken cancellationToken, bool includeSources = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var startInfo = new ProcessStartInfo("dotnet")
@@ -153,12 +167,13 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
-        startInfo.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en-US";
+        startInfo.Environment["DOTNET_CLI_UI_LANGUAGE"] = "ru-RU";
         startInfo.Environment["DOTNET_NOLOGO"] = "1";
         foreach (var argument in new[]
         {
             "msbuild", projectPath, "-nologo", "-noAutoResponse", "-m:1",
-            "-getProperty:TargetFrameworks", "-getItem:ProjectReference",
+            includeSources ? "-getProperty:TargetFrameworks,DefineConstants,TargetFramework" : "-getProperty:TargetFrameworks",
+            includeSources ? "-getItem:Compile,ProjectReference,Using" : "-getItem:ProjectReference",
         })
         {
             startInfo.ArgumentList.Add(argument);
@@ -178,7 +193,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         }
         catch (Win32Exception error)
         {
-            throw new InvalidOperationException("Could not start dotnet. Check that the .NET SDK is on PATH.", error);
+            throw new InvalidOperationException("Не удалось запустить dotnet. Убедитесь, что путь к .NET SDK добавлен в PATH.", error);
         }
 
         var stdout = process.StandardOutput.ReadToEndAsync();
@@ -208,7 +223,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         {
             var details = string.Join(Environment.NewLine, new[] { output.Trim(), diagnostic.Trim() }
                 .Where(message => message.Length > 0));
-            throw new InvalidOperationException($"MSBuild could not read {projectPath}.{Environment.NewLine}{details}");
+            throw new InvalidOperationException($"MSBuild не удалось прочитать {projectPath}.{Environment.NewLine}{details}");
         }
 
         try
@@ -217,7 +232,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         }
         catch (JsonException error)
         {
-            throw new InvalidOperationException($"MSBuild returned invalid data for {projectPath}.", error);
+            throw new InvalidOperationException($"MSBuild вернул некорректные данные для {projectPath}.", error);
         }
     }
 }

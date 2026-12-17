@@ -11,23 +11,29 @@ public sealed class LayeredGraphLayoutService : IGraphLayoutService
     public IReadOnlyDictionary<string, (double X, double Y)> CalculateLayout(ArchitectureGraph graph)
     {
         var outgoing = graph.Edges.ToLookup(edge => edge.SourceId, edge => edge.TargetId);
+        var incoming = graph.Edges.ToLookup(edge => edge.TargetId, edge => edge.SourceId);
         var positions = new Dictionary<string, (double X, double Y)>(StringComparer.Ordinal);
-        var rowsByColumn = new Dictionary<int, int>();
-        var pending = new Queue<(string Id, int Column)>();
+        var pending = new Queue<string>();
+        // Cells are about three times wider than tall. Fill neighbouring columns in alternating directions.
+        var columns = Math.Max(1, (int)Math.Round(Math.Sqrt(graph.Nodes.Count / 2.8)));
+        if (graph.Nodes.Count > 1)
+            columns = Math.Max(2, columns);
+        var rows = (int)Math.Ceiling((double)graph.Nodes.Count / columns);
 
-        var targets = graph.Edges.Select(edge => edge.TargetId).ToHashSet(StringComparer.Ordinal);
-        foreach (var node in graph.Nodes.OrderBy(node => targets.Contains(node.Id)))
+        foreach (var node in graph.Nodes.OrderBy(node => incoming.Contains(node.Id)))
         {
-            pending.Enqueue((node.Id, 0));
-            while (pending.TryDequeue(out var entry))
+            pending.Enqueue(node.Id);
+            while (pending.TryDequeue(out var id))
             {
-                var row = rowsByColumn.GetValueOrDefault(entry.Column);
-                if (!positions.TryAdd(entry.Id, (entry.Column, row)))
+                if (positions.ContainsKey(id))
                     continue;
 
-                rowsByColumn[entry.Column] = row + 1;
-                foreach (var target in outgoing[entry.Id])
-                    pending.Enqueue((target, entry.Column + 1));
+                var column = positions.Count / rows;
+                var row = positions.Count % rows;
+                positions.Add(id, (column, column % 2 == 0 ? row : rows - row - 1));
+                foreach (var neighbor in outgoing[id].Concat(incoming[id]))
+                    if (!positions.ContainsKey(neighbor))
+                        pending.Enqueue(neighbor);
             }
         }
 
