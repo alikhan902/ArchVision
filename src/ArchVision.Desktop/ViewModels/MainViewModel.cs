@@ -14,10 +14,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace ArchVision.Desktop.ViewModels;
 
 public sealed partial class MainViewModel(
-    IGraphService graphService, VisualizationService visualizationService, IGraphExporter exporter,
-    ITypeAnalyzer typeService) : ViewModelBase
+    IGraphService graphService, VisualizationService visualizationService, IGraphDocumentExporter exporter,
+    ITypeAnalyzer typeService, IGraphImporter importer) : ViewModelBase
 {
     private CancellationTokenSource? analysis;
+    private GraphWorkspace? workspace;
     private GraphSnapshot? overview;
     private readonly GraphSnapshot?[] tabs = new GraphSnapshot?[3];
     private readonly ArchitectureNode?[] selections = new ArchitectureNode?[3];
@@ -30,7 +31,7 @@ public sealed partial class MainViewModel(
 
     partial void OnSelectedTabChanged(int oldValue, int newValue)
     {
-        if (IsAnalyzing || Graph is null || newValue < 0)
+        if (IsAnalyzing || IsSingleGraph || Graph is null || newValue < 0)
             return;
         if (oldValue >= 0)
         {
@@ -50,6 +51,18 @@ public sealed partial class MainViewModel(
         Graph = snapshot;
         SelectedNode = selection ?? snapshot.Graph.Nodes.FirstOrDefault();
         var graph = snapshot.Graph;
+        if (snapshot.SingleGraphFile is { } file)
+        {
+            var label = graph.Nodes.FirstOrDefault()?.Type switch
+            {
+                NodeType.Project => "Проектов",
+                NodeType.Namespace => "Пространств имён",
+                NodeType.Type => "Типов",
+                _ => "Узлов"
+            };
+            Status = $"{file} · {label} — {graph.Nodes.Count} · Связей — {graph.Edges.Count}";
+            return;
+        }
         Status = SelectedTab switch
         {
             2 => $"Пространств имён — {graph.Nodes.Count} · Зависимостей — {graph.Edges.Count}",
@@ -64,6 +77,7 @@ public sealed partial class MainViewModel(
     public partial ArchitectureNode? OpenedProject { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSingleGraph))]
     [NotifyPropertyChangedFor(nameof(HasGraph))]
     [NotifyPropertyChangedFor(nameof(HasNodes))]
     [NotifyPropertyChangedFor(nameof(CanExport))]
@@ -75,7 +89,7 @@ public sealed partial class MainViewModel(
     public partial bool IsAnalyzing { get; set; }
 
     [ObservableProperty]
-    public partial string Status { get; set; } = "Откройте папку с проектами C#.";
+    public partial string Status { get; set; } = "Откройте папку с проектами C# или файл JSON.";
 
     [ObservableProperty]
     public partial string? Error { get; set; }
@@ -86,15 +100,18 @@ public sealed partial class MainViewModel(
     [ObservableProperty]
     public partial NodeDetails? Details { get; set; }
 
+    public bool IsSingleGraph => Graph?.SingleGraphFile is not null;
     public bool HasGraph => Graph is not null;
     public bool HasNodes => Graph?.Graph.Nodes.Count > 0;
     public bool CanOpen => !IsAnalyzing;
-    public bool CanExport => Graph?.Graph.Nodes.Count > 0 && !IsAnalyzing;
+    public bool CanExport => HasGraph && !IsAnalyzing && (!IsSingleGraph || HasNodes);
 
     public Task OpenProjectAsync(string path) => AnalyzeAsync(path, null);
 
+    public Task OpenJsonAsync(Stream stream, string fileName) => AnalyzeAsync(fileName, null, json: stream);
+
     public Task OpenTypesAsync(ArchitectureNode project) =>
-        SelectedTab == 0 && project.Type == NodeType.Project && Graph is not null && OpenedProject is null
+        !IsSingleGraph && SelectedTab == 0 && project.Type == NodeType.Project && Graph is not null && OpenedProject is null
             ? AnalyzeAsync(project.Id, project)
             : Task.CompletedTask;
 
@@ -111,7 +128,7 @@ public sealed partial class MainViewModel(
         Show(snapshot, selected);
     }
 
-    private async Task AnalyzeAsync(string? path, ArchitectureNode? project, int previousTab = 0)
+    private async Task AnalyzeAsync(string? path, ArchitectureNode? project, int previousTab = 0, Stream? json = null)
     {
         if (IsAnalyzing)
             return;
@@ -121,23 +138,36 @@ public sealed partial class MainViewModel(
         IsAnalyzing = true;
         Error = null;
         var tab = SelectedTab;
-        Status = path is not null ? $"Анализируем «{Path.GetFileName(path)}»…"
+        Status = json is not null ? $"Открываем граф «{path}»…"
+            : path is not null ? $"Анализируем «{Path.GetFileName(path)}»…"
             : tab == 2 ? "Анализируем связи пространств имён…" : "Анализируем связи между слоями…";
 
         try
         {
-            var projects = overview ?? tabs[0] ?? Graph;
+            var current = workspace;
             var snapshot = await Task.Run(async () =>
             {
                 var token = cancellation.Token;
-                var graph = await (path switch
+                ArchitectureGraph graph;
+                if (json is not null)
                 {
-                    null when tab == 2 => typeService.AnalyzeNamespacesAsync(projects!.Graph, token),
-                    null => typeService.AnalyzeAcrossProjectsAsync(projects!.Graph, token),
-                    _ when project is null => graphService.BuildAsync(path, token),
-                    _ => typeService.AnalyzeAsync(path, token)
-                });
-                return new GraphSnapshot(graph, visualizationService.CalculateLayout(graph));
+                    current = new GraphWorkspace(await importer.ImportAsync(json, token));
+                    graph = current.Root;
+                }
+                else if (project is not null)
+                    graph = await current!.ProjectTypesAsync(project.Id, token);
+                else if (path is not null)
+                {
+                    graph = await graphService.BuildAsync(path, token);
+                    current = new GraphWorkspace(graph, typeService);
+                }
+                else
+                    graph = tab == 2 ? await current!.NamespacesAsync(token) : await current!.CrossLayerAsync(token);
+
+                return new GraphSnapshot(graph, visualizationService.CalculateLayout(graph))
+                {
+                    SingleGraphFile = current.IsSingleGraph ? path : null
+                };
             }, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (path is null)
@@ -149,24 +179,30 @@ public sealed partial class MainViewModel(
 
             if (project is null)
             {
+                workspace = current;
                 SelectedTab = 0;
                 Array.Clear(tabs);
                 Array.Clear(selections);
             }
             overview = project is null ? null : Graph;
             OpenedProject = project;
+            if (json is not null || project is not null)
+            {
+                Show(snapshot, null);
+                return;
+            }
             var selectedPath = Path.GetFullPath(path);
             Show(snapshot, snapshot.Graph.Nodes.FirstOrDefault(node => string.Equals(node.Id, selectedPath,
                 OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)));
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            Status = "Анализ отменён.";
+            Status = json is null ? "Анализ отменён." : "Загрузка отменена.";
         }
         catch (Exception error)
         {
             Error = error.Message;
-            Status = "Не удалось проанализировать проект.";
+            Status = json is null ? "Не удалось проанализировать проект." : "Не удалось загрузить граф из JSON.";
         }
         finally
         {
@@ -179,7 +215,51 @@ public sealed partial class MainViewModel(
 
     public void CancelAnalysis() => analysis?.Cancel();
 
-    public string? GetGraphJson() => Graph is { } snapshot ? exporter.Export(snapshot.Graph) : null;
+    public async Task<string?> GetGraphJsonAsync()
+    {
+        if (!CanExport || workspace is not { } current)
+            return null;
+
+        using var cancellation = new CancellationTokenSource();
+        analysis = cancellation;
+        IsAnalyzing = true;
+        Error = null;
+        var previousStatus = Status;
+        Status = "Подготовка JSON…";
+        var progress = new Progress<string>(message =>
+        {
+            if (analysis == cancellation)
+                Status = message;
+        });
+        try
+        {
+            var token = cancellation.Token;
+            var json = await Task.Run(async () =>
+            {
+                var document = await current.CreateDocumentAsync(token, progress);
+                token.ThrowIfCancellationRequested();
+                return exporter.Export(document);
+            }, token);
+            token.ThrowIfCancellationRequested();
+            Status = previousStatus;
+            return json;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            Status = "Экспорт отменён.";
+        }
+        catch (Exception error)
+        {
+            Status = "Не удалось подготовить JSON.";
+            Error = error.Message;
+        }
+        finally
+        {
+            analysis = null;
+            IsAnalyzing = false;
+        }
+        return null;
+    }
 
     partial void OnSelectedNodeChanged(ArchitectureNode? value)
     {
@@ -197,6 +277,7 @@ public sealed class GraphSnapshot
 {
     private readonly ILookup<string, RelatedNode> outgoing;
     private readonly ILookup<string, RelatedNode> incoming;
+    public string? SingleGraphFile { get; init; }
     public ArchitectureGraph Graph { get; }
     public IReadOnlyDictionary<string, (double X, double Y)> Positions { get; }
 

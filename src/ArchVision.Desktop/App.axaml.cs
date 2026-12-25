@@ -5,6 +5,7 @@ using ArchVision.Desktop.ViewModels;
 using ArchVision.Desktop.Views;
 using ArchVision.Infrastructure.Analyzers;
 using ArchVision.Infrastructure.Exporters;
+using ArchVision.Infrastructure.Importers;
 using ArchVision.Infrastructure.Layout;
 
 namespace ArchVision.Desktop;
@@ -26,7 +27,7 @@ public partial class App : Avalonia.Application
                     new GraphService(new MsBuildProjectAnalyzer()),
                     new VisualizationService(new LayeredGraphLayoutService()),
                     new JsonExporter(),
-                    new RoslynProjectAnalyzer()),
+                    new RoslynProjectAnalyzer(), new JsonGraphImporter()),
             };
         }
 

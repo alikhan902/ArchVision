@@ -192,7 +192,7 @@ public partial class GraphView : UserControl
         else
             button.Content = title;
         button.Classes.Add("project");
-        if (node.Type == NodeType.Project)
+        if (node.Type == NodeType.Project && Snapshot?.SingleGraphFile is null)
         {
             ToolTip.SetTip(button, $"{node.Id}\nДважды щёлкните, чтобы увидеть типы проекта");
             button.AddHandler(PointerPressedEvent, async (_, args) =>
@@ -330,7 +330,7 @@ public partial class GraphView : UserControl
                 UpdateSelection();
             else
                 SetCurrentValue(SelectedNodeProperty, node);
-            if (args.ClickCount == 2 && node.Type == NodeType.Project && DataContext is MainViewModel model)
+            if (args.ClickCount == 2 && node.Type == NodeType.Project && Snapshot?.SingleGraphFile is null && DataContext is MainViewModel model)
                 _ = model.OpenTypesAsync(node);
             args.Handled = true;
             return;

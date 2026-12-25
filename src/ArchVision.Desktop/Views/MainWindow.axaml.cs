@@ -42,6 +42,31 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void OpenJson(object? sender, RoutedEventArgs args)
+    {
+        if (DataContext is not MainViewModel viewModel)
+            return;
+
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Открыть граф ArchVision",
+                FileTypeFilter = [JsonFile],
+                AllowMultiple = false
+            });
+            if (files.FirstOrDefault() is not { } file)
+                return;
+
+            await using var stream = await file.OpenReadAsync();
+            await viewModel.OpenJsonAsync(stream, file.Name);
+        }
+        catch (Exception error)
+        {
+            viewModel.Error = $"Не удалось открыть файл. {error.Message}";
+        }
+    }
+
     private void CancelAnalysis(object? sender, RoutedEventArgs args)
     {
         (DataContext as MainViewModel)?.CancelAnalysis();
@@ -54,16 +79,19 @@ public partial class MainWindow : Window
 
         try
         {
-            var json = viewModel.GetGraphJson();
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Экспорт графа в JSON",
+                Title = viewModel.IsSingleGraph ? "Экспорт графа в JSON" : "Экспорт всех графов в JSON",
                 SuggestedFileName = "architecture.json",
                 DefaultExtension = "json",
                 FileTypeChoices = [JsonFile],
                 ShowOverwritePrompt = true,
             });
-            if (file is null || json is null)
+            if (file is null)
+                return;
+
+            var json = await viewModel.GetGraphJsonAsync();
+            if (json is null)
                 return;
 
             await using var stream = await file.OpenWriteAsync();
