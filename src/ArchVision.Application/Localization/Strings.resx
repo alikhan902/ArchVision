@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AnalysisCanceled" xml:space="preserve"><value>Анализ отменён.</value></data>
+  <data name="AnalysisFailed" xml:space="preserve"><value>Не удалось проанализировать проект.</value></data>
+  <data name="Analyzing" xml:space="preserve"><value>Анализируем «{0}»…</value></data>
+  <data name="AnalyzingLayers" xml:space="preserve"><value>Анализируем связи между слоями…</value></data>
+  <data name="AnalyzingSpaces" xml:space="preserve"><value>Анализируем связи пространств имён…</value></data>
+  <data name="BuildingLayers" xml:space="preserve"><value>Собираем связи между слоями…</value></data>
+  <data name="BuildingSpaces" xml:space="preserve"><value>Собираем пространства имён…</value></data>
+  <data name="BuildingTypes" xml:space="preserve"><value>Анализируем типы проекта «{0}»…</value></data>
+  <data name="Class" xml:space="preserve"><value>класс {0}</value></data>
+  <data name="DuplicateId" xml:space="preserve"><value>Повторяется идентификатор узла «{0}».</value></data>
+  <data name="EmptyFolder" xml:space="preserve"><value>В папке «{0}» нет проектов C#.</value></data>
+  <data name="EvaluationFailed" xml:space="preserve"><value>MSBuild не удалось прочитать {0}.{1}{2}</value></data>
+  <data name="ExportCanceled" xml:space="preserve"><value>Экспорт отменён.</value></data>
+  <data name="ExportFailed" xml:space="preserve"><value>Не удалось подготовить JSON.</value></data>
+  <data name="FolderPicker" xml:space="preserve"><value>Выберите папку с проектами</value></data>
+  <data name="Global" xml:space="preserve"><value>Глобальное пространство имён</value></data>
+  <data name="Implementation" xml:space="preserve"><value>реализация интерфейса</value></data>
+  <data name="Incoming" xml:space="preserve"><value>Используется в ({0})</value></data>
+  <data name="Inheritance" xml:space="preserve"><value>наследование</value></data>
+  <data name="Initial" xml:space="preserve"><value>Откройте папку с проектами C# или файл JSON.</value></data>
+  <data name="Interface" xml:space="preserve"><value>интерфейс {0}</value></data>
+  <data name="InvalidDetails" xml:space="preserve"><value>Некорректное описание связи между типами.</value></data>
+  <data name="InvalidEdge" xml:space="preserve"><value>Неизвестный вид связи.</value></data>
+  <data name="InvalidJson" xml:space="preserve"><value>Проверьте формат JSON. Ожидается граф ArchVision с полями Nodes и Edges.</value></data>
+  <data name="InvalidNode" xml:space="preserve"><value>Проверьте имена и идентификаторы узлов. Все узлы должны быть одного вида.</value></data>
+  <data name="InvalidOutput" xml:space="preserve"><value>MSBuild вернул некорректные данные для {0}.</value></data>
+  <data name="InvalidPath" xml:space="preserve"><value>Выберите файл .csproj.</value></data>
+  <data name="InvalidViews" xml:space="preserve"><value>Список графов типов не соответствует списку проектов.</value></data>
+  <data name="JsonFile" xml:space="preserve"><value>Файл JSON</value></data>
+  <data name="LayerSummary" xml:space="preserve"><value>Типов - {0} · Межслойных связей - {1}</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Не удалось загрузить граф из JSON.</value></data>
+  <data name="LocalFolder" xml:space="preserve"><value>Выберите локальную папку.</value></data>
+  <data name="Match" xml:space="preserve"><value>{0} из {1} · {2}</value></data>
+  <data name="MissingData" xml:space="preserve"><value>В файле отсутствует список узлов или связей.</value></data>
+  <data name="MissingEndpoint" xml:space="preserve"><value>Для связи «{0} → {1}» не найден узел.</value></data>
+  <data name="MissingFile" xml:space="preserve"><value>Не найден файл проекта {0}</value></data>
+  <data name="MissingGraph" xml:space="preserve"><value>В сохранённом файле нет этой диаграммы.</value></data>
+  <data name="MissingSdk" xml:space="preserve"><value>Не удалось запустить dotnet. Убедитесь, что путь к .NET SDK добавлен в PATH.</value></data>
+  <data name="MissingTypes" xml:space="preserve"><value>Нет графа типов для проекта «{0}».</value></data>
+  <data name="MissingView" xml:space="preserve"><value>Не найдено представление {0}</value></data>
+  <data name="Namespace" xml:space="preserve"><value>Пространство имён</value></data>
+  <data name="NamespaceSummary" xml:space="preserve"><value>Пространств имён - {0} · Зависимостей - {1}</value></data>
+  <data name="Namespaces" xml:space="preserve"><value>Пространств имён</value></data>
+  <data name="NoGraph" xml:space="preserve"><value>В файле отсутствует граф.</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>Ничего не найдено</value></data>
+  <data name="Nodes" xml:space="preserve"><value>Узлов</value></data>
+  <data name="OpenCanceled" xml:space="preserve"><value>Загрузка отменена.</value></data>
+  <data name="OpenFailed" xml:space="preserve"><value>Не удалось открыть файл. {0}</value></data>
+  <data name="OpenGraph" xml:space="preserve"><value>Открыть граф ArchVision</value></data>
+  <data name="Opening" xml:space="preserve"><value>Открываем граф «{0}»…</value></data>
+  <data name="Outgoing" xml:space="preserve"><value>Зависит от ({0})</value></data>
+  <data name="Preparing" xml:space="preserve"><value>Подготовка JSON…</value></data>
+  <data name="ProjectHint" xml:space="preserve"><value>{0}&#10;Дважды щёлкните, чтобы увидеть типы проекта</value></data>
+  <data name="ProjectSummary" xml:space="preserve"><value>Проектов - {0} · Зависимостей - {1}</value></data>
+  <data name="Projects" xml:space="preserve"><value>Проектов</value></data>
+  <data name="Record" xml:space="preserve"><value>запись {0}</value></data>
+  <data name="Reference" xml:space="preserve"><value>использование</value></data>
+  <data name="SaveAll" xml:space="preserve"><value>Экспорт всех графов в JSON</value></data>
+  <data name="SaveOne" xml:space="preserve"><value>Экспорт графа в JSON</value></data>
+  <data name="SingleSummary" xml:space="preserve"><value>{0} · {1} - {2} · Связей - {3}</value></data>
+  <data name="Struct" xml:space="preserve"><value>структура {0}</value></data>
+  <data name="TypeLinks" xml:space="preserve"><value>{0} → {1} · Связей типов - {2}</value></data>
+  <data name="TypeOrNamespace" xml:space="preserve"><value>Тип или пространство имён</value></data>
+  <data name="TypeSummary" xml:space="preserve"><value>{0} · Типов - {1} · Связей - {2}</value></data>
+  <data name="Types" xml:space="preserve"><value>Типов</value></data>
+  <data name="Ui.ActualSize" xml:space="preserve"><value>Вернуть масштаб 100%</value></data>
+  <data name="Ui.Back" xml:space="preserve"><value>← К проектам</value></data>
+  <data name="Ui.Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="Ui.Dark" xml:space="preserve"><value>Тёмная</value></data>
+  <data name="Ui.Done" xml:space="preserve"><value>Готово</value></data>
+  <data name="Ui.ErrorDetails" xml:space="preserve"><value>Сведения об ошибке</value></data>
+  <data name="Ui.Export" xml:space="preserve"><value>Экспорт в JSON</value></data>
+  <data name="Ui.Fit" xml:space="preserve"><value>Сброс</value></data>
+  <data name="Ui.FitHint" xml:space="preserve"><value>Показать весь граф</value></data>
+  <data name="Ui.Language" xml:space="preserve"><value>Язык интерфейса</value></data>
+  <data name="Ui.LayersTab" xml:space="preserve"><value>Связи между слоями</value></data>
+  <data name="Ui.Light" xml:space="preserve"><value>Светлая</value></data>
+  <data name="Ui.Next" xml:space="preserve"><value>Найти далее</value></data>
+  <data name="Ui.NoLinks" xml:space="preserve"><value>Связей не найдено.</value></data>
+  <data name="Ui.OpenFolder" xml:space="preserve"><value>Открыть папку</value></data>
+  <data name="Ui.OpenJson" xml:space="preserve"><value>Открыть JSON</value></data>
+  <data name="Ui.ProjectsTab" xml:space="preserve"><value>Проекты и типы</value></data>
+  <data name="Ui.SaveError" xml:space="preserve"><value>Не удалось сохранить настройки. Изменения действуют до закрытия приложения.</value></data>
+  <data name="Ui.Settings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Ui.Single" xml:space="preserve"><value>В файле сохранён один граф. Для просмотра всех вкладок откройте папку с проектами.</value></data>
+  <data name="Ui.SpaceHint" xml:space="preserve"><value>A → B означает, что A использует B. Список типов можно раскрыть справа.</value></data>
+  <data name="Ui.SpacesTab" xml:space="preserve"><value>Пространства имён</value></data>
+  <data name="Ui.System" xml:space="preserve"><value>Системная</value></data>
+  <data name="Ui.Theme" xml:space="preserve"><value>Тема оформления</value></data>
+  <data name="Ui.TypeHint" xml:space="preserve"><value>Наведите курсор на стрелку, чтобы узнать тип связи.</value></data>
+  <data name="Ui.Welcome" xml:space="preserve"><value>Зависимости проектов</value></data>
+  <data name="Ui.WelcomeHint" xml:space="preserve"><value>Откройте папку с проектами C# или граф из файла JSON.</value></data>
+  <data name="Ui.ZoomIn" xml:space="preserve"><value>Увеличить</value></data>
+  <data name="Ui.ZoomOut" xml:space="preserve"><value>Уменьшить</value></data>
+</root>

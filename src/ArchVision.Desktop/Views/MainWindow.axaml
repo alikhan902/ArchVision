@@ -12,40 +12,52 @@
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
             <StackPanel Spacing="4" VerticalAlignment="Center">
                 <TextBlock Text="ArchVision" FontSize="26" FontWeight="SemiBold" />
-                <Button Content="← К проектам" Command="{Binding BackToProjectsCommand}"
+                <Button Content="{DynamicResource Ui.Back}" Command="{Binding BackToProjectsCommand}"
                         IsVisible="{Binding ShowBack}" IsEnabled="{Binding CanOpen}" />
                 <TextBlock TextWrapping="Wrap" Text="{Binding Status}" Opacity="0.75" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <Button Classes="accent" Content="Открыть папку" IsEnabled="{Binding CanOpen}" Click="OpenFolder" />
-                <Button Content="Открыть JSON" IsEnabled="{Binding CanOpen}" Click="OpenJson" />
-                <Button Content="Отмена" IsVisible="{Binding IsAnalyzing}" Click="CancelAnalysis" />
-                <Button Content="Экспорт в JSON" IsEnabled="{Binding CanExport}" Click="ExportGraph" />
+                <Button Classes="accent" Content="{DynamicResource Ui.OpenFolder}" IsEnabled="{Binding CanOpen}" Click="OpenFolder" />
+                <Button Content="{DynamicResource Ui.OpenJson}" IsEnabled="{Binding CanOpen}" Click="OpenJson" />
+                <Button Content="{DynamicResource Ui.Cancel}" IsVisible="{Binding IsAnalyzing}" Click="CancelAnalysis" />
+                <Button Content="{DynamicResource Ui.Export}" IsEnabled="{Binding CanExport}" Click="ExportGraph" />
+                <Button Width="32" Padding="0" VerticalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        ToolTip.Tip="{DynamicResource Ui.Settings}" AutomationProperties.Name="{DynamicResource Ui.Settings}"
+                        IsVisible="{Binding CanOpen}" Click="OpenSettings">
+                    <PathIcon Width="18" Height="18"
+                              Data="M10,0 H14 L14.6,3.3 A9,9 0 0 1 16.3,4 L19,2.1 21.9,5 20,7.7
+                                    A9,9 0 0 1 20.7,9.4 L24,10 V14 L20.7,14.6 A9,9 0 0 1 20,16.3
+                                    L21.9,19 19,21.9 16.3,20 A9,9 0 0 1 14.6,20.7 L14,24 H10 L9.4,20.7
+                                    A9,9 0 0 1 7.7,20 L5,21.9 2.1,19 4,16.3 A9,9 0 0 1 3.3,14.6
+                                    L0,14 V10 L3.3,9.4 A9,9 0 0 1 4,7.7 L2.1,5 5,2.1 7.7,4
+                                    A9,9 0 0 1 9.4,3.3 Z M12,7.5 A4.5,4.5 0 1 0 12,16.5 A4.5,4.5 0 1 0 12,7.5 Z" />
+                </Button>
             </StackPanel>
         </Grid>
 
         <Grid Grid.Row="1">
             <Grid RowDefinitions="Auto,*" RowSpacing="8" IsVisible="{Binding HasGraph}">
                 <TabStrip IsVisible="{Binding !IsSingleGraph}" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}" IsEnabled="{Binding CanOpen}">
-                    <TabStripItem Content="Проекты и типы" />
-                    <TabStripItem Content="Связи между слоями" />
-                    <TabStripItem Content="Пространства имён" />
+                    <TabStripItem Content="{DynamicResource Ui.ProjectsTab}" />
+                    <TabStripItem Content="{DynamicResource Ui.LayersTab}" />
+                    <TabStripItem Content="{DynamicResource Ui.SpacesTab}" />
                 </TabStrip>
-                <TextBlock IsVisible="{Binding IsSingleGraph}" Text="В файле сохранён один граф. Для просмотра всех вкладок откройте папку с проектами."
+                <TextBlock IsVisible="{Binding IsSingleGraph}" Text="{DynamicResource Ui.Single}"
                            TextWrapping="Wrap" Opacity="0.75" />
                 <TextBlock Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Text="Связей не найдено." IsVisible="{Binding !HasNodes}" />
+                           Text="{DynamicResource Ui.NoLinks}" IsVisible="{Binding !HasNodes}" />
                 <Grid Grid.Row="1" ColumnDefinitions="*,280" ColumnSpacing="16" IsVisible="{Binding HasNodes}">
-                    <views:GraphView Snapshot="{Binding Graph}" SelectedNode="{Binding SelectedNode, Mode=TwoWay}" />
+                    <views:GraphView x:Name="GraphPanel" Snapshot="{Binding Graph}" SelectedNode="{Binding SelectedNode, Mode=TwoWay}" />
                     <views:NodeDetailsView Grid.Column="1" DataContext="{Binding Details}" />
                 </Grid>
             </Grid>
             <Border BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     BorderThickness="1" CornerRadius="12" IsVisible="{Binding !HasGraph}">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="20">
-                    <TextBlock Text="Зависимости проектов" FontSize="22" FontWeight="SemiBold"
+                    <TextBlock Text="{DynamicResource Ui.Welcome}" FontSize="22" FontWeight="SemiBold"
                                HorizontalAlignment="Center" />
-                    <TextBlock Text="Откройте папку с проектами C# или граф из файла JSON."
+                    <TextBlock Text="{DynamicResource Ui.WelcomeHint}"
                                TextWrapping="Wrap" TextAlignment="Center" Opacity="0.75" />
                 </StackPanel>
             </Border>
@@ -53,6 +65,6 @@
 
         <TextBox Grid.Row="2" Text="{Binding Error, Mode=OneWay}" IsVisible="{Binding !!Error}"
                  IsReadOnly="True" TextWrapping="Wrap" MaxHeight="132"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Сведения об ошибке" />
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource Ui.ErrorDetails}" />
     </Grid>
 </Window>

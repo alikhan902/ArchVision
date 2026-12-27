@@ -4,6 +4,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using ArchVision.Application.Localization;
 using ArchVision.Domain.Models;
 using ArchVision.Desktop.ViewModels;
 
@@ -93,7 +94,7 @@ public partial class GraphView
         {
             var edge = route.Edge;
             text = edge.Dependencies is { } dependencies
-                ? $"{edge.SourceId} → {edge.TargetId} · Связей типов — {dependencies.Count}"
+                ? Texts.Get("TypeLinks", edge.SourceId, edge.TargetId, dependencies.Count)
                 : TypeTools.IsVisible
                 ? $"{edge.SourceId} → {edge.TargetId} ({GraphLabels.Dependency(edge.Type)})"
                 : $"{Path.GetFileNameWithoutExtension(edge.SourceId)} → {Path.GetFileNameWithoutExtension(edge.TargetId)}";
@@ -104,16 +105,15 @@ public partial class GraphView
 
     private sealed class NodeOverview(GraphView owner) : Control
     {
-        private static readonly IBrush Fill = new SolidColorBrush(Color.Parse("#294665"));
-        private static readonly Pen BorderPen = new(new SolidColorBrush(Color.Parse("#8BB0D4")), 3);
-        private static readonly Pen SelectedPen = new(new SolidColorBrush(Color.Parse("#9CD7FF")), 6);
-
         public override void Render(DrawingContext context)
         {
+            var fill = owner.GraphBrush("GraphNode");
+            var border = new Pen(owner.GraphBrush("GraphBorder"), 3);
+            var selected = new Pen(owner.GraphBrush("GraphFocus"), 6);
             foreach (var node in owner.cells.Values)
             {
                 var bounds = new Rect(owner.Position(node), new Size(NodeWidth, NodeHeight));
-                context.DrawRectangle(Fill, node.Id == owner.highlightedNode ? SelectedPen : BorderPen, bounds, 8, 8);
+                context.DrawRectangle(fill, node.Id == owner.highlightedNode ? selected : border, bounds, 8, 8);
             }
         }
     }

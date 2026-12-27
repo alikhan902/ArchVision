@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
-
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using ArchVision.Application.Localization;
 using ArchVision.Desktop.ViewModels;
 using ArchVision.Domain.Models;
 using ArchVision.Domain.Enums;
@@ -21,11 +21,6 @@ public partial class GraphView : UserControl
     private const double RowSpacing = 96;
     private const double CanvasPadding = 32;
     private const double VerticalLaneSpacing = 8;
-    private static readonly IBrush EdgeBrush = new SolidColorBrush(Color.Parse("#9CB7D2"));
-    public static readonly IBrush OutgoingBrush = new SolidColorBrush(Color.Parse("#35CDB0"));
-    public static readonly IBrush IncomingBrush = new SolidColorBrush(Color.Parse("#FFB45F"));
-
-
     private readonly Dictionary<string, Button> buttons = new(StringComparer.Ordinal);
     private EdgeLayer? edges;
     private Route? hoveredRoute;
@@ -62,7 +57,14 @@ public partial class GraphView : UserControl
     {
         InitializeComponent();
         GraphCanvas.RenderTransform = graphTransform;
+        ActualThemeVariantChanged += (_, _) =>
+        {
+            edges?.InvalidateVisual();
+            overview?.InvalidateVisual();
+        };
     }
+
+    private IBrush GraphBrush(string key) => (IBrush)this.FindResource(ActualThemeVariant, key)!;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -73,15 +75,40 @@ public partial class GraphView : UserControl
             UpdateSelection();
     }
 
+    private (int Index, int Count, ArchitectureNode Node)? searchMatch;
+
+    public void RefreshLanguage()
+    {
+        UpdateSearchLabels();
+        hoveredRoute = null;
+        ToolTip.SetTip(Viewport, null);
+        // Recreate just the visible buttons. Keep the viewport, query and selection.
+        foreach (var button in buttons.Values)
+            GraphCanvas.Children.Remove(button);
+        buttons.Clear();
+        RefreshNodes();
+    }
+
+    private void UpdateSearchLabels()
+    {
+        TypeQuery.PlaceholderText = Snapshot?.Graph.Nodes.FirstOrDefault()?.Type == NodeType.Namespace
+            ? Texts.Get("Namespace") : Texts.Get("TypeOrNamespace");
+        if (searchMatch is { } result)
+            SearchResult.Text = Texts.Get("Match", result.Index, result.Count, GraphLabels.Name(result.Node));
+        else if (SearchResult.Text is not null)
+            SearchResult.Text = Texts.Get("NoMatches");
+    }
+
     private void DrawGraph()
     {
         var kind = Snapshot?.Graph.Nodes.FirstOrDefault()?.Type;
         TypeTools.IsVisible = kind is NodeType.Type or NodeType.Namespace;
         NamespaceLegend.IsVisible = kind == NodeType.Namespace;
         TypeLegend.IsVisible = kind == NodeType.Type;
-        TypeQuery.PlaceholderText = kind == NodeType.Namespace ? "Пространство имён" : "Тип или пространство имён";
         TypeQuery.Text = null;
         SearchResult.Text = null;
+        searchMatch = null;
+        UpdateSearchLabels();
         GraphCanvas.Children.Clear();
         buttons.Clear();
         cells.Clear();
@@ -148,7 +175,7 @@ public partial class GraphView : UserControl
                 occupiedVerticals, occupiedHorizontals));
         }
 
-        edges = new EdgeLayer(routes) { Width = GraphCanvas.Width, Height = GraphCanvas.Height };
+        edges = new EdgeLayer(this, routes) { Width = GraphCanvas.Width, Height = GraphCanvas.Height };
         GraphCanvas.Children.Add(edges);
         foreach (var node in snapshot.Graph.Nodes)
         {
@@ -194,7 +221,7 @@ public partial class GraphView : UserControl
         button.Classes.Add("project");
         if (node.Type == NodeType.Project && Snapshot?.SingleGraphFile is null)
         {
-            ToolTip.SetTip(button, $"{node.Id}\nДважды щёлкните, чтобы увидеть типы проекта");
+            ToolTip.SetTip(button, Texts.Get("ProjectHint", node.Id));
             button.AddHandler(PointerPressedEvent, async (_, args) =>
             {
                 if (args.ClickCount == 2 && args.GetCurrentPoint(button).Properties.IsLeftButtonPressed &&
@@ -230,6 +257,7 @@ public partial class GraphView : UserControl
 
     private void FindNext(object? sender, RoutedEventArgs args)
     {
+        searchMatch = null;
         var query = TypeQuery.Text?.Trim();
         if (Snapshot is null || string.IsNullOrEmpty(query))
         {
@@ -241,13 +269,14 @@ public partial class GraphView : UserControl
             node.Id.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
         if (matches.Length == 0)
         {
-            SearchResult.Text = "Ничего не найдено";
+            SearchResult.Text = Texts.Get("NoMatches");
             return;
         }
 
         var index = (Array.FindIndex(matches, node => node == SelectedNode) + 1) % matches.Length;
         var match = matches[index];
-        SearchResult.Text = $"{index + 1} из {matches.Length} · {GraphLabels.Name(match)}";
+        searchMatch = (index + 1, matches.Length, match);
+        UpdateSearchLabels();
         SetCurrentValue(SelectedNodeProperty, match);
         var position = Position(match);
         autoFit = false;

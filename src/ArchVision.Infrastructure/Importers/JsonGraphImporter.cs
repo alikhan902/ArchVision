@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using ArchVision.Application.Interfaces;
+using ArchVision.Application.Localization;
 using ArchVision.Domain.Models;
 using ArchVision.Domain.Enums;
 
@@ -29,11 +30,11 @@ public sealed class JsonGraphImporter : IGraphImporter
         }
         catch (JsonException error)
         {
-            throw new InvalidDataException("Проверьте формат JSON. Ожидается граф ArchVision с полями Nodes и Edges.", error);
+            throw new InvalidDataException(Texts.Get("InvalidJson"), error);
         }
 
         if (document is null)
-            throw new InvalidDataException("В файле отсутствует граф.");
+            throw new InvalidDataException(Texts.Get("NoGraph"));
 
         var views = document.Views;
         Validate(new ArchitectureGraph(document.Nodes, document.Edges),
@@ -42,11 +43,11 @@ public sealed class JsonGraphImporter : IGraphImporter
             return document;
 
         if (views.ProjectTypes is null || views.ProjectTypes.Count != document.Nodes.Count)
-            throw new InvalidDataException("Список графов типов не соответствует списку проектов.");
+            throw new InvalidDataException(Texts.Get("InvalidViews"));
         foreach (var project in document.Nodes)
         {
             if (!views.ProjectTypes.TryGetValue(project.Id, out var types))
-                throw new InvalidDataException($"Нет графа типов для проекта «{project.Name}».");
+                throw new InvalidDataException(Texts.Get("MissingTypes", project.Name));
             Validate(types, NodeType.Type, cancellationToken);
         }
         Validate(views.CrossLayer, NodeType.Type, cancellationToken);
@@ -57,7 +58,7 @@ public sealed class JsonGraphImporter : IGraphImporter
     private static void Validate(ArchitectureGraph? graph, NodeType? expected, CancellationToken cancellationToken)
     {
         if (graph?.Nodes is null || graph.Edges is null)
-            throw new InvalidDataException("В файле отсутствует список узлов или связей.");
+            throw new InvalidDataException(Texts.Get("MissingData"));
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var node in graph.Nodes)
@@ -65,24 +66,24 @@ public sealed class JsonGraphImporter : IGraphImporter
             cancellationToken.ThrowIfCancellationRequested();
             if (node is null || string.IsNullOrWhiteSpace(node.Id) || string.IsNullOrWhiteSpace(node.Name)
                 || !Enum.IsDefined(node.Type) || node.Type != (expected ?? graph.Nodes[0].Type))
-                throw new InvalidDataException("Проверьте имена и идентификаторы узлов. Все узлы должны быть одного вида.");
+                throw new InvalidDataException(Texts.Get("InvalidNode"));
             if (!ids.Add(node.Id))
-                throw new InvalidDataException($"Повторяется идентификатор узла «{node.Id}».");
+                throw new InvalidDataException(Texts.Get("DuplicateId", node.Id));
         }
 
         foreach (var edge in graph.Edges)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (edge is null || !Enum.IsDefined(edge.Type))
-                throw new InvalidDataException("Неизвестный вид связи.");
+                throw new InvalidDataException(Texts.Get("InvalidEdge"));
             if (!ids.Contains(edge.SourceId) || !ids.Contains(edge.TargetId))
-                throw new InvalidDataException($"Для связи «{edge.SourceId} → {edge.TargetId}» не найден узел.");
+                throw new InvalidDataException(Texts.Get("MissingEndpoint", edge.SourceId, edge.TargetId));
             if (edge.Dependencies is null)
                 continue;
             foreach (var dependency in edge.Dependencies)
                 if (dependency is null || string.IsNullOrWhiteSpace(dependency.Source)
                     || string.IsNullOrWhiteSpace(dependency.Target) || !Enum.IsDefined(dependency.Type))
-                    throw new InvalidDataException("Некорректное описание связи между типами.");
+                    throw new InvalidDataException(Texts.Get("InvalidDetails"));
         }
     }
 }

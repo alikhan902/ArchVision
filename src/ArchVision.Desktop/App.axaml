@@ -3,7 +3,38 @@
              x:Class="ArchVision.Desktop.App"
              xmlns:local="using:ArchVision.Desktop"
              RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="GraphBackground">#112032</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphNode">#20334A</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphText">#F3F7FF</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphBorder">#67809C</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphSelected">#264C70</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphFocus">#9CD7FF</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphHint">#D2E5FB</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphDivider">#30445B</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphEdge">#9CB7D2</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphOutgoing">#35CDB0</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphIncoming">#FFB45F</SolidColorBrush>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="GraphBackground">#EDF3FA</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphNode">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphText">#152F4A</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphBorder">#8BA6C3</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphSelected">#D6E9FF</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphFocus">#1662A7</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphHint">#354F6B</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphDivider">#C2D3E5</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphEdge">#486680</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphOutgoing">#00816E</SolidColorBrush>
+                    <SolidColorBrush x:Key="GraphIncoming">#BE590B</SolidColorBrush>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
 
     <Application.DataTemplates>
         <local:ViewLocator />

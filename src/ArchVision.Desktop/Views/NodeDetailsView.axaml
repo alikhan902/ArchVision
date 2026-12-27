@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ArchVision.Desktop.ViewModels"
-             xmlns:views="using:ArchVision.Desktop.Views"
              x:Class="ArchVision.Desktop.Views.NodeDetailsView"
              x:DataType="vm:NodeDetails"
              x:CompileBindings="True">
@@ -33,14 +32,14 @@
                 </StackPanel>
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Ellipse Width="10" Height="10" Fill="{x:Static views:GraphView.OutgoingBrush}" />
+                        <Ellipse Width="10" Height="10" Fill="{DynamicResource GraphOutgoing}" />
                         <TextBlock Text="{Binding OutgoingTitle}" FontWeight="SemiBold" />
                     </StackPanel>
                     <ItemsControl ItemsSource="{Binding References}" ItemTemplate="{StaticResource ProjectEntry}" />
                 </StackPanel>
                 <StackPanel Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Ellipse Width="10" Height="10" Fill="{x:Static views:GraphView.IncomingBrush}" />
+                        <Ellipse Width="10" Height="10" Fill="{DynamicResource GraphIncoming}" />
                         <TextBlock Text="{Binding IncomingTitle}" FontWeight="SemiBold" />
                     </StackPanel>
                     <ItemsControl ItemsSource="{Binding ReferencedBy}" ItemTemplate="{StaticResource ProjectEntry}" />

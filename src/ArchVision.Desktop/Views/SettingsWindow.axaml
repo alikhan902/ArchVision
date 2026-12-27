@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ArchVision.Desktop.Views.SettingsWindow"
+        Title="{DynamicResource Ui.Settings}" Width="380" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <StackPanel Margin="24" Spacing="20">
+        <TextBlock Text="{DynamicResource Ui.Settings}" FontSize="22" FontWeight="SemiBold" />
+        <StackPanel Spacing="6">
+            <TextBlock Text="{DynamicResource Ui.Language}" />
+            <ComboBox x:Name="LanguagePicker" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="{DynamicResource Ui.Language}">
+                <ComboBoxItem Content="Русский" />
+                <ComboBoxItem Content="English" />
+            </ComboBox>
+        </StackPanel>
+        <StackPanel Spacing="6">
+            <TextBlock Text="{DynamicResource Ui.Theme}" />
+            <ComboBox x:Name="ThemePicker" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="{DynamicResource Ui.Theme}">
+                <ComboBoxItem Content="{DynamicResource Ui.System}" />
+                <ComboBoxItem Content="{DynamicResource Ui.Dark}" />
+                <ComboBoxItem Content="{DynamicResource Ui.Light}" />
+            </ComboBox>
+        </StackPanel>
+        <TextBlock x:Name="SaveError" IsVisible="False" TextWrapping="Wrap" Text="{DynamicResource Ui.SaveError}" />
+        <Button Content="{DynamicResource Ui.Done}" HorizontalAlignment="Right" MinWidth="100"
+                HorizontalContentAlignment="Center" Classes="accent" IsCancel="True" Click="Done" />
+    </StackPanel>
+</Window>

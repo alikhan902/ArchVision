@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using ArchVision.Application.Interfaces;
+using ArchVision.Application.Localization;
 using ArchVision.Domain.Models;
 
 namespace ArchVision.Application.Services;
@@ -37,7 +38,7 @@ public sealed class GraphWorkspace
 
     // Imported project IDs are opaque keys, never paths to analyze.
     private ITypeAnalyzer Analyzer => analyzer ??
-        throw new InvalidOperationException("В сохранённом файле нет этой диаграммы.");
+        throw new InvalidOperationException(Texts.Get("MissingGraph"));
 
     public async Task<ArchitectureGraph> ProjectTypesAsync(string id, CancellationToken token)
     {
@@ -63,14 +64,14 @@ public sealed class GraphWorkspace
             token.ThrowIfCancellationRequested();
             if (projectTypes.ContainsKey(project.Id))
                 continue;
-            progress?.Report($"Анализируем типы проекта «{project.Name}»…");
+            progress?.Report(Texts.Get("BuildingTypes", project.Name));
             await ProjectTypesAsync(project.Id, token);
         }
         token.ThrowIfCancellationRequested();
-        progress?.Report("Собираем связи между слоями…");
+        progress?.Report(Texts.Get("BuildingLayers"));
         var layers = await CrossLayerAsync(token);
         token.ThrowIfCancellationRequested();
-        progress?.Report("Собираем пространства имён…");
+        progress?.Report(Texts.Get("BuildingSpaces"));
         var spaces = await NamespacesAsync(token);
         return new GraphDocument(Root.Nodes, Root.Edges, new GraphViews(projectTypes, layers, spaces));
     }

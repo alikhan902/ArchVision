@@ -5,17 +5,32 @@ using System.Text;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using ArchVision.Application.Localization;
 using ArchVision.Desktop.ViewModels;
 
 namespace ArchVision.Desktop.Views;
 
 public partial class MainWindow : Window
 {
-    private static readonly FilePickerFileType JsonFile = new("Файл JSON") { Patterns = ["*.json"] };
+    private static FilePickerFileType JsonFile => new(Texts.Get("JsonFile")) { Patterns = ["*.json"] };
 
     public MainWindow()
     {
         InitializeComponent();
+    }
+
+    private async void OpenSettings(object? sender, RoutedEventArgs args)
+    {
+        if (DataContext is not MainViewModel { CanOpen: true } viewModel)
+            return;
+
+        var dialog = new SettingsWindow();
+        dialog.LanguageChanged += () =>
+        {
+            viewModel.RefreshLanguage();
+            GraphPanel.RefreshLanguage();
+        };
+        await dialog.ShowDialog(this);
     }
 
     private async void OpenFolder(object? sender, RoutedEventArgs args)
@@ -27,14 +42,14 @@ public partial class MainWindow : Window
         {
             var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                Title = "Выберите папку с проектами",
+                Title = Texts.Get("FolderPicker"),
             });
             if (folders.FirstOrDefault() is not { } folder)
                 return;
             if (folder.TryGetLocalPath() is { } path)
                 await viewModel.OpenProjectAsync(path);
             else
-                viewModel.Error = "Выберите локальную папку.";
+                viewModel.Error = Texts.Get("LocalFolder");
         }
         catch (Exception error)
         {
@@ -51,7 +66,7 @@ public partial class MainWindow : Window
         {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "Открыть граф ArchVision",
+                Title = Texts.Get("OpenGraph"),
                 FileTypeFilter = [JsonFile],
                 AllowMultiple = false
             });
@@ -63,7 +78,7 @@ public partial class MainWindow : Window
         }
         catch (Exception error)
         {
-            viewModel.Error = $"Не удалось открыть файл. {error.Message}";
+            viewModel.Error = Texts.Get("OpenFailed", error.Message);
         }
     }
 
@@ -81,7 +96,7 @@ public partial class MainWindow : Window
         {
             var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = viewModel.IsSingleGraph ? "Экспорт графа в JSON" : "Экспорт всех графов в JSON",
+                Title = viewModel.IsSingleGraph ? Texts.Get("SaveOne") : Texts.Get("SaveAll"),
                 SuggestedFileName = "architecture.json",
                 DefaultExtension = "json",
                 FileTypeChoices = [JsonFile],

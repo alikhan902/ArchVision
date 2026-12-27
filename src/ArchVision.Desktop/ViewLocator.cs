@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using ArchVision.Application.Localization;
 using ArchVision.Desktop.ViewModels;
 
 namespace ArchVision.Desktop;
@@ -18,7 +19,7 @@ public class ViewLocator : IDataTemplate
     {
         if (param is null)
             return null;
-        
+
         var name = param.GetType().FullName!.Replace("ViewModel", "View", StringComparison.Ordinal);
         var type = Type.GetType(name);
 
@@ -26,8 +27,8 @@ public class ViewLocator : IDataTemplate
         {
             return (Control)Activator.CreateInstance(type)!;
         }
-        
-        return new TextBlock { Text = "Не найдено представление " + name };
+
+        return new TextBlock { Text = Texts.Get("MissingView", name) };
     }
 
     public bool Match(object? data)

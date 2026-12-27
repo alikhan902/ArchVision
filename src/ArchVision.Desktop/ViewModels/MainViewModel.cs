@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ArchVision.Application.Interfaces;
+using ArchVision.Application.Localization;
 using ArchVision.Application.Services;
 using ArchVision.Domain.Models;
 using ArchVision.Domain.Enums;
@@ -50,25 +51,43 @@ public sealed partial class MainViewModel(
         SelectedNode = null;
         Graph = snapshot;
         SelectedNode = selection ?? snapshot.Graph.Nodes.FirstOrDefault();
+        UpdateSummary(snapshot);
+    }
+
+    public void RefreshLanguage()
+    {
+        Error = null;
+        if (Graph is null)
+            Status = Texts.Get("Initial");
+        else
+            UpdateSummary(Graph);
+
+        // Update the detail template even when the selected node has not changed.
+        Details = null;
+        OnSelectedNodeChanged(SelectedNode);
+    }
+
+    private void UpdateSummary(GraphSnapshot snapshot)
+    {
         var graph = snapshot.Graph;
         if (snapshot.SingleGraphFile is { } file)
         {
             var label = graph.Nodes.FirstOrDefault()?.Type switch
             {
-                NodeType.Project => "Проектов",
-                NodeType.Namespace => "Пространств имён",
-                NodeType.Type => "Типов",
-                _ => "Узлов"
+                NodeType.Project => Texts.Get("Projects"),
+                NodeType.Namespace => Texts.Get("Namespaces"),
+                NodeType.Type => Texts.Get("Types"),
+                _ => Texts.Get("Nodes")
             };
-            Status = $"{file} · {label} — {graph.Nodes.Count} · Связей — {graph.Edges.Count}";
+            Status = Texts.Get("SingleSummary", file, label, graph.Nodes.Count, graph.Edges.Count);
             return;
         }
         Status = SelectedTab switch
         {
-            2 => $"Пространств имён — {graph.Nodes.Count} · Зависимостей — {graph.Edges.Count}",
-            1 => $"Типов — {graph.Nodes.Count} · Межслойных связей — {graph.Edges.Count}",
-            _ when OpenedProject is null => $"Проектов — {graph.Nodes.Count} · Зависимостей — {graph.Edges.Count}",
-            _ => $"{OpenedProject.Name} · Типов — {graph.Nodes.Count} · Связей — {graph.Edges.Count}"
+            2 => Texts.Get("NamespaceSummary", graph.Nodes.Count, graph.Edges.Count),
+            1 => Texts.Get("LayerSummary", graph.Nodes.Count, graph.Edges.Count),
+            _ when OpenedProject is null => Texts.Get("ProjectSummary", graph.Nodes.Count, graph.Edges.Count),
+            _ => Texts.Get("TypeSummary", OpenedProject.Name, graph.Nodes.Count, graph.Edges.Count)
         };
     }
 
@@ -89,7 +108,7 @@ public sealed partial class MainViewModel(
     public partial bool IsAnalyzing { get; set; }
 
     [ObservableProperty]
-    public partial string Status { get; set; } = "Откройте папку с проектами C# или файл JSON.";
+    public partial string Status { get; set; } = Texts.Get("Initial");
 
     [ObservableProperty]
     public partial string? Error { get; set; }
@@ -138,9 +157,9 @@ public sealed partial class MainViewModel(
         IsAnalyzing = true;
         Error = null;
         var tab = SelectedTab;
-        Status = json is not null ? $"Открываем граф «{path}»…"
-            : path is not null ? $"Анализируем «{Path.GetFileName(path)}»…"
-            : tab == 2 ? "Анализируем связи пространств имён…" : "Анализируем связи между слоями…";
+        Status = json is not null ? Texts.Get("Opening", path)
+            : path is not null ? Texts.Get("Analyzing", Path.GetFileName(path))
+            : tab == 2 ? Texts.Get("AnalyzingSpaces") : Texts.Get("AnalyzingLayers");
 
         try
         {
@@ -197,12 +216,12 @@ public sealed partial class MainViewModel(
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            Status = json is null ? "Анализ отменён." : "Загрузка отменена.";
+            Status = json is null ? Texts.Get("AnalysisCanceled") : Texts.Get("OpenCanceled");
         }
         catch (Exception error)
         {
             Error = error.Message;
-            Status = json is null ? "Не удалось проанализировать проект." : "Не удалось загрузить граф из JSON.";
+            Status = json is null ? Texts.Get("AnalysisFailed") : Texts.Get("LoadFailed");
         }
         finally
         {
@@ -225,7 +244,7 @@ public sealed partial class MainViewModel(
         IsAnalyzing = true;
         Error = null;
         var previousStatus = Status;
-        Status = "Подготовка JSON…";
+        Status = Texts.Get("Preparing");
         var progress = new Progress<string>(message =>
         {
             if (analysis == cancellation)
@@ -246,11 +265,11 @@ public sealed partial class MainViewModel(
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            Status = "Экспорт отменён.";
+            Status = Texts.Get("ExportCanceled");
         }
         catch (Exception error)
         {
-            Status = "Не удалось подготовить JSON.";
+            Status = Texts.Get("ExportFailed");
             Error = error.Message;
         }
         finally
@@ -298,8 +317,8 @@ public sealed record NodeDetails(
     ArchitectureNode Project, IReadOnlyList<RelatedNode> References, IReadOnlyList<RelatedNode> ReferencedBy)
 {
     public string Name => GraphLabels.Name(Project);
-    public string OutgoingTitle => $"Зависит от ({References.Count})";
-    public string IncomingTitle => $"Используется в ({ReferencedBy.Count})";
+    public string OutgoingTitle => Texts.Get("Outgoing", References.Count);
+    public string IncomingTitle => Texts.Get("Incoming", ReferencedBy.Count);
 }
 
 public sealed record RelatedNode(ArchitectureNode Node, IReadOnlyList<TypeDependency>? Dependencies)
@@ -315,15 +334,15 @@ internal static class GraphLabels
 {
     public static string Dependency(DependencyType type) => type switch
     {
-        DependencyType.Inheritance => "наследование",
-        DependencyType.Implementation => "реализация интерфейса",
-        _ => "использование"
+        DependencyType.Inheritance => Texts.Get("Inheritance"),
+        DependencyType.Implementation => Texts.Get("Implementation"),
+        _ => Texts.Get("Reference")
     };
 
     public static string Name(ArchitectureNode node)
     {
         if (node.Type == NodeType.Namespace && node.Name == "(global)")
-            return "Глобальное пространство имён";
+            return Texts.Get("Global");
         if (node.Type != NodeType.Type)
             return node.Name;
 
@@ -332,10 +351,10 @@ internal static class GraphLabels
             return node.Name;
         return parts[0] switch
         {
-            "class" => $"класс {parts[1]}",
-            "interface" => $"интерфейс {parts[1]}",
-            "struct" => $"структура {parts[1]}",
-            "record" => $"запись {parts[1]}",
+            "class" => Texts.Get("Class", parts[1]),
+            "interface" => Texts.Get("Interface", parts[1]),
+            "struct" => Texts.Get("Struct", parts[1]),
+            "record" => Texts.Get("Record", parts[1]),
             _ => node.Name
         };
     }

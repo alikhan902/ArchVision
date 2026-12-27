@@ -20,13 +20,14 @@ public partial class GraphView
         private readonly Dictionary<int, List<Route>> vertical = new();
         private readonly List<Route> routes;
         private readonly bool dense;
-        private static readonly Pen EdgePen = new(EdgeBrush, 1.5);
+        private readonly GraphView owner;
         private (StreamGeometry Lines, StreamGeometry Arrows)? background;
         private Rect cachedBounds;
         private string? selectedId;
 
-        public EdgeLayer(List<Route> routes)
+        public EdgeLayer(GraphView owner, List<Route> routes)
         {
+            this.owner = owner;
             this.routes = routes;
             IsHitTestVisible = false;
             foreach (var route in routes)
@@ -189,14 +190,15 @@ public partial class GraphView
             if (background is { } geometry)
             {
                 using var opacity = context.PushOpacity(selectedId is null ? 1 : 0.35);
-                context.DrawGeometry(null, EdgePen, geometry.Lines);
-                context.DrawGeometry(EdgeBrush, null, geometry.Arrows);
+                var brush = owner.GraphBrush("GraphEdge");
+                context.DrawGeometry(null, new Pen(brush, 1.5), geometry.Lines);
+                context.DrawGeometry(brush, null, geometry.Arrows);
             }
 
             if (selectedId is not null && incident.TryGetValue(selectedId, out var adjacent))
             {
                 foreach (var group in adjacent.GroupBy(route => route.Edge.SourceId == selectedId))
-                    DrawHighlight(group, group.Key ? OutgoingBrush : IncomingBrush);
+                    DrawHighlight(group, owner.GraphBrush(group.Key ? "GraphOutgoing" : "GraphIncoming"));
             }
 
 

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AnalysisCanceled" xml:space="preserve"><value>Analysis canceled.</value></data>
+  <data name="AnalysisFailed" xml:space="preserve"><value>Could not analyze the project.</value></data>
+  <data name="Analyzing" xml:space="preserve"><value>Analyzing “{0}”…</value></data>
+  <data name="AnalyzingLayers" xml:space="preserve"><value>Analyzing cross-layer dependencies…</value></data>
+  <data name="AnalyzingSpaces" xml:space="preserve"><value>Analyzing namespace dependencies…</value></data>
+  <data name="BuildingLayers" xml:space="preserve"><value>Collecting cross-layer dependencies…</value></data>
+  <data name="BuildingSpaces" xml:space="preserve"><value>Collecting namespaces…</value></data>
+  <data name="BuildingTypes" xml:space="preserve"><value>Analyzing types in “{0}”…</value></data>
+  <data name="Class" xml:space="preserve"><value>class {0}</value></data>
+  <data name="DuplicateId" xml:space="preserve"><value>Duplicate node ID “{0}”.</value></data>
+  <data name="EmptyFolder" xml:space="preserve"><value>No C# projects found in “{0}”.</value></data>
+  <data name="EvaluationFailed" xml:space="preserve"><value>MSBuild could not read {0}.{1}{2}</value></data>
+  <data name="ExportCanceled" xml:space="preserve"><value>Export canceled.</value></data>
+  <data name="ExportFailed" xml:space="preserve"><value>Could not prepare JSON.</value></data>
+  <data name="FolderPicker" xml:space="preserve"><value>Select a project folder</value></data>
+  <data name="Global" xml:space="preserve"><value>Global namespace</value></data>
+  <data name="Implementation" xml:space="preserve"><value>interface implementation</value></data>
+  <data name="Incoming" xml:space="preserve"><value>Used by ({0})</value></data>
+  <data name="Inheritance" xml:space="preserve"><value>inheritance</value></data>
+  <data name="Initial" xml:space="preserve"><value>Open a C# project folder or a JSON file.</value></data>
+  <data name="Interface" xml:space="preserve"><value>interface {0}</value></data>
+  <data name="InvalidDetails" xml:space="preserve"><value>Invalid type dependency details.</value></data>
+  <data name="InvalidEdge" xml:space="preserve"><value>Unknown dependency type.</value></data>
+  <data name="InvalidJson" xml:space="preserve"><value>Invalid JSON. Expected an ArchVision graph with Nodes and Edges.</value></data>
+  <data name="InvalidNode" xml:space="preserve"><value>Check node names and IDs. All nodes must be of the same kind.</value></data>
+  <data name="InvalidOutput" xml:space="preserve"><value>MSBuild returned invalid data for {0}.</value></data>
+  <data name="InvalidPath" xml:space="preserve"><value>Select a .csproj file.</value></data>
+  <data name="InvalidViews" xml:space="preserve"><value>The type graphs do not match the project list.</value></data>
+  <data name="JsonFile" xml:space="preserve"><value>JSON file</value></data>
+  <data name="LayerSummary" xml:space="preserve"><value>Types - {0} · Cross-layer dependencies - {1}</value></data>
+  <data name="LoadFailed" xml:space="preserve"><value>Could not load the graph from JSON.</value></data>
+  <data name="LocalFolder" xml:space="preserve"><value>Select a local folder.</value></data>
+  <data name="Match" xml:space="preserve"><value>{0} of {1} · {2}</value></data>
+  <data name="MissingData" xml:space="preserve"><value>The file is missing the list of nodes or edges.</value></data>
+  <data name="MissingEndpoint" xml:space="preserve"><value>Missing node for edge “{0} → {1}”.</value></data>
+  <data name="MissingFile" xml:space="preserve"><value>Project file not found: {0}</value></data>
+  <data name="MissingGraph" xml:space="preserve"><value>The saved file does not contain this graph.</value></data>
+  <data name="MissingSdk" xml:space="preserve"><value>Could not start dotnet. Make sure the .NET SDK is on your PATH.</value></data>
+  <data name="MissingTypes" xml:space="preserve"><value>No type graph for project “{0}”.</value></data>
+  <data name="MissingView" xml:space="preserve"><value>View not found: {0}</value></data>
+  <data name="Namespace" xml:space="preserve"><value>Namespace</value></data>
+  <data name="NamespaceSummary" xml:space="preserve"><value>Namespaces - {0} · Dependencies - {1}</value></data>
+  <data name="Namespaces" xml:space="preserve"><value>Namespaces</value></data>
+  <data name="NoGraph" xml:space="preserve"><value>The file does not contain a graph.</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>No matches found</value></data>
+  <data name="Nodes" xml:space="preserve"><value>Nodes</value></data>
+  <data name="OpenCanceled" xml:space="preserve"><value>Loading canceled.</value></data>
+  <data name="OpenFailed" xml:space="preserve"><value>Could not open file. {0}</value></data>
+  <data name="OpenGraph" xml:space="preserve"><value>Open ArchVision graph</value></data>
+  <data name="Opening" xml:space="preserve"><value>Opening graph “{0}”…</value></data>
+  <data name="Outgoing" xml:space="preserve"><value>Depends on ({0})</value></data>
+  <data name="Preparing" xml:space="preserve"><value>Preparing JSON…</value></data>
+  <data name="ProjectHint" xml:space="preserve"><value>{0}&#10;Double-click to see project types</value></data>
+  <data name="ProjectSummary" xml:space="preserve"><value>Projects - {0} · Dependencies - {1}</value></data>
+  <data name="Projects" xml:space="preserve"><value>Projects</value></data>
+  <data name="Record" xml:space="preserve"><value>record {0}</value></data>
+  <data name="Reference" xml:space="preserve"><value>reference</value></data>
+  <data name="SaveAll" xml:space="preserve"><value>Export all graphs to JSON</value></data>
+  <data name="SaveOne" xml:space="preserve"><value>Export graph to JSON</value></data>
+  <data name="SingleSummary" xml:space="preserve"><value>{0} · {1} - {2} · Edges - {3}</value></data>
+  <data name="Struct" xml:space="preserve"><value>struct {0}</value></data>
+  <data name="TypeLinks" xml:space="preserve"><value>{0} → {1} · Type dependencies - {2}</value></data>
+  <data name="TypeOrNamespace" xml:space="preserve"><value>Type or namespace</value></data>
+  <data name="TypeSummary" xml:space="preserve"><value>{0} · Types - {1} · Edges - {2}</value></data>
+  <data name="Types" xml:space="preserve"><value>Types</value></data>
+  <data name="Ui.ActualSize" xml:space="preserve"><value>Reset zoom to 100%</value></data>
+  <data name="Ui.Back" xml:space="preserve"><value>← Back to projects</value></data>
+  <data name="Ui.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Ui.Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Ui.Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Ui.ErrorDetails" xml:space="preserve"><value>Error details</value></data>
+  <data name="Ui.Export" xml:space="preserve"><value>Export JSON</value></data>
+  <data name="Ui.Fit" xml:space="preserve"><value>Fit</value></data>
+  <data name="Ui.FitHint" xml:space="preserve"><value>Fit graph to view</value></data>
+  <data name="Ui.Language" xml:space="preserve"><value>Interface language</value></data>
+  <data name="Ui.LayersTab" xml:space="preserve"><value>Cross-layer dependencies</value></data>
+  <data name="Ui.Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Ui.Next" xml:space="preserve"><value>Find next</value></data>
+  <data name="Ui.NoLinks" xml:space="preserve"><value>No dependencies found.</value></data>
+  <data name="Ui.OpenFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="Ui.OpenJson" xml:space="preserve"><value>Open JSON</value></data>
+  <data name="Ui.ProjectsTab" xml:space="preserve"><value>Projects and types</value></data>
+  <data name="Ui.SaveError" xml:space="preserve"><value>Could not save settings. Changes apply until the app closes.</value></data>
+  <data name="Ui.Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Ui.Single" xml:space="preserve"><value>This file contains one graph. Open a project folder to see all tabs.</value></data>
+  <data name="Ui.SpaceHint" xml:space="preserve"><value>A → B means A uses B. Expand the list on the right to see the types.</value></data>
+  <data name="Ui.SpacesTab" xml:space="preserve"><value>Namespaces</value></data>
+  <data name="Ui.System" xml:space="preserve"><value>System</value></data>
+  <data name="Ui.Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Ui.TypeHint" xml:space="preserve"><value>Hover over an arrow to see the dependency type.</value></data>
+  <data name="Ui.Welcome" xml:space="preserve"><value>Project dependencies</value></data>
+  <data name="Ui.WelcomeHint" xml:space="preserve"><value>Open a C# project folder or a graph from a JSON file.</value></data>
+  <data name="Ui.ZoomIn" xml:space="preserve"><value>Zoom in</value></data>
+  <data name="Ui.ZoomOut" xml:space="preserve"><value>Zoom out</value></data>
+</root>

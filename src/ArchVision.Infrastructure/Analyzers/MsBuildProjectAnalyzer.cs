@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using ArchVision.Application.Interfaces;
+using ArchVision.Application.Localization;
 using ArchVision.Domain.Enums;
 using ArchVision.Domain.Models;
 
@@ -22,7 +23,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         var root = Path.GetFullPath(projectPath);
         var isDirectory = Directory.Exists(root);
         if (!isDirectory && !IsCSharpProject(root))
-            throw new ArgumentException("Выберите файл .csproj.", nameof(projectPath));
+            throw new ArgumentException(Texts.Get("InvalidPath"), nameof(projectPath));
 
         var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         var projects = new Dictionary<string, ArchitectureNode>(comparer);
@@ -41,7 +42,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         }
 
         if (!isDirectory && !File.Exists(root))
-            throw new FileNotFoundException($"Не найден файл проекта {root}", root);
+            throw new FileNotFoundException(Texts.Get("MissingFile", root), root);
 
         var directory = isDirectory ? root : FindRepositoryDirectory(Path.GetDirectoryName(root)!);
         foreach (var project in DiscoverProjects(directory, cancellationToken).Order(comparer))
@@ -49,7 +50,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         if (!isDirectory)
             Visit(root);
         if (projects.Count == 0)
-            throw new InvalidOperationException($"В папке «{directory}» нет проектов C#.");
+            throw new InvalidOperationException(Texts.Get("EmptyFolder", directory));
         var parallel = new ParallelOptions
         {
             CancellationToken = cancellationToken,
@@ -64,7 +65,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
             {
                 var path = batch[index].Id;
                 if (!File.Exists(path))
-                    throw new FileNotFoundException($"Не найден файл проекта {path}", path);
+                    throw new FileNotFoundException(Texts.Get("MissingFile", path), path);
                 results[index] = await ReadReferencesAsync(path, comparer, token);
             });
 
@@ -167,7 +168,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
-        startInfo.Environment["DOTNET_CLI_UI_LANGUAGE"] = "ru-RU";
+        startInfo.Environment["DOTNET_CLI_UI_LANGUAGE"] = Texts.Culture.Name;
         startInfo.Environment["DOTNET_NOLOGO"] = "1";
         foreach (var argument in new[]
         {
@@ -193,7 +194,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         }
         catch (Win32Exception error)
         {
-            throw new InvalidOperationException("Не удалось запустить dotnet. Убедитесь, что путь к .NET SDK добавлен в PATH.", error);
+            throw new InvalidOperationException(Texts.Get("MissingSdk"), error);
         }
 
         var stdout = process.StandardOutput.ReadToEndAsync();
@@ -223,7 +224,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         {
             var details = string.Join(Environment.NewLine, new[] { output.Trim(), diagnostic.Trim() }
                 .Where(message => message.Length > 0));
-            throw new InvalidOperationException($"MSBuild не удалось прочитать {projectPath}.{Environment.NewLine}{details}");
+            throw new InvalidOperationException(Texts.Get("EvaluationFailed", projectPath, Environment.NewLine, details));
         }
 
         try
@@ -232,7 +233,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
         }
         catch (JsonException error)
         {
-            throw new InvalidOperationException($"MSBuild вернул некорректные данные для {projectPath}.", error);
+            throw new InvalidOperationException(Texts.Get("InvalidOutput", projectPath), error);
         }
     }
 }

@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../src/ArchVision.Desktop/ArchVision.Desktop.csproj" />
     <ProjectReference Include="../../src/ArchVision.Application/ArchVision.Application.csproj" />
     <ProjectReference Include="../../src/ArchVision.Domain/ArchVision.Domain.csproj" />
   </ItemGroup>
