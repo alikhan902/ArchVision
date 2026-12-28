@@ -98,4 +98,40 @@
   <data name="Ui.WelcomeHint" xml:space="preserve"><value>Откройте папку с проектами C# или граф из файла JSON.</value></data>
   <data name="Ui.ZoomIn" xml:space="preserve"><value>Увеличить</value></data>
   <data name="Ui.ZoomOut" xml:space="preserve"><value>Уменьшить</value></data>
+  <data name="Ui.AiButton" xml:space="preserve"><value>ИИ-анализ</value></data>
+  <data name="Ui.AiTitle" xml:space="preserve"><value>ИИ-анализ архитектуры</value></data>
+  <data name="Ui.AiPrivacy" xml:space="preserve"><value>По кнопке «Отправить» OpenRouter и провайдер модели получат сводку графов и ваш вопрос. Исходный код и пути к файлам в сводку не входят.</value></data>
+  <data name="Ui.AiSingle" xml:space="preserve"><value>Открыт отдельный граф. Выводы ограничены его содержимым.</value></data>
+  <data name="Ui.AiPartial" xml:space="preserve"><value>Граф большой. В сводке показана часть узлов и связей с приоритетом для наиболее связанных компонентов.</value></data>
+  <data name="Ui.AiQuestion" xml:space="preserve"><value>Дополнительный вопрос (необязательно)</value></data>
+  <data name="Ui.AiExample" xml:space="preserve"><value>Например, какие зависимости усложнят замену слоя данных?</value></data>
+  <data name="Ui.AiReport" xml:space="preserve"><value>Отчёт</value></data>
+  <data name="Ui.AiPreview" xml:space="preserve"><value>Данные для отправки</value></data>
+  <data name="Ui.AiExpect" xml:space="preserve"><value>Обзор проекта, связи и рекомендации</value></data>
+  <data name="Ui.AiHint" xml:space="preserve"><value>ИИ разберёт структуру проекта, укажет на возможные проблемы и предложит, что изменить в первую очередь.</value></data>
+  <data name="Ui.AiKey" xml:space="preserve"><value>Ключ OpenRouter на время сеанса</value></data>
+  <data name="AiEnvKey" xml:space="preserve"><value>Используется OPENROUTER_API_KEY</value></data>
+  <data name="Ui.AiClose" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="Ui.AiSend" xml:space="preserve"><value>Отправить</value></data>
+  <data name="AiPreparing" xml:space="preserve"><value>Подготовка сводки на этом компьютере…</value></data>
+  <data name="AiSending" xml:space="preserve"><value>Ожидаем ответ OpenRouter…</value></data>
+  <data name="AiKeyError" xml:space="preserve"><value>Проверьте ключ OpenRouter. Вставьте действующий ключ в поле ниже или задайте OPENROUTER_API_KEY до запуска приложения.</value></data>
+  <data name="AiCredits" xml:space="preserve"><value>Недостаточно средств или исчерпан лимит ключа. Проверьте баланс OpenRouter.</value></data>
+  <data name="AiForbidden" xml:space="preserve"><value>Доступ к модели запрещён. Проверьте ограничения ключа и настройки провайдеров OpenRouter.</value></data>
+  <data name="AiRate" xml:space="preserve"><value>Превышен лимит запросов OpenRouter. Повторите попытку позже.</value></data>
+  <data name="AiUnavailable" xml:space="preserve"><value>Модель сейчас недоступна. Повторите попытку позже или измените OPENROUTER_MODEL перед запуском.</value></data>
+  <data name="AiServiceError" xml:space="preserve"><value>OpenRouter отклонил запрос (код {0}). Проверьте модель и объём данных.</value></data>
+  <data name="AiLength" xml:space="preserve"><value>Ответ прерван из-за ограничения длины. Попробуйте попросить более краткий отчёт.</value></data>
+  <data name="AiEmpty" xml:space="preserve"><value>Модель вернула пустой ответ. Повторите запрос позже или выберите другую модель через OPENROUTER_MODEL.</value></data>
+  <data name="AiBudget" xml:space="preserve"><value>Модель исчерпала лимит токенов до начала отчёта. Попробуйте другую модель через OPENROUTER_MODEL.</value></data>
+  <data name="AiRetrying" xml:space="preserve"><value>Модель не вернула текст. Повторяем запрос через бесплатный маршрут OpenRouter (2 из 2)…</value></data>
+  <data name="AiRefused" xml:space="preserve"><value>Модель отклонила запрос. Проверьте вопрос и данные графа.</value></data>
+  <data name="AiProviderError" xml:space="preserve"><value>Провайдер модели не завершил генерацию отчёта. Попробуйте снова позже.</value></data>
+  <data name="AiInvalidResponse" xml:space="preserve"><value>OpenRouter вернул ответ в неожиданном формате. Проверьте подключение и настройки прокси.</value></data>
+  <data name="AiUnexpected" xml:space="preserve"><value>Приложение не смогло обработать запрос. Закройте окно ИИ-анализа и повторите попытку.</value></data>
+  <data name="AiNetwork" xml:space="preserve"><value>Не удалось подключиться к OpenRouter. Проверьте подключение к интернету.</value></data>
+  <data name="AiTimeout" xml:space="preserve"><value>Время ожидания ответа истекло. Попробуйте ещё раз.</value></data>
+  <data name="AiPrepareFailed" xml:space="preserve"><value>Не удалось подготовить графы. {0}</value></data>
+  <data name="Ui.AiRetry" xml:space="preserve"><value>Повторить</value></data>
+  <data name="AiKeyInQuestion" xml:space="preserve"><value>Уберите ключ из вопроса. Вставьте его только в поле ключа OpenRouter.</value></data>
 </root>

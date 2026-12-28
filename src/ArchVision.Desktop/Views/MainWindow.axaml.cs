@@ -19,6 +19,19 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
+    private string? sessionKey;
+
+    private async void OpenReview(object? sender, RoutedEventArgs args)
+    {
+        if (DataContext is not MainViewModel main || main.GetReview() is not { } review)
+            return;
+
+        var dialog = new ReviewWindow { DataContext = review };
+        dialog.KeyInput.Text = sessionKey;
+        await dialog.ShowDialog(this);
+        sessionKey = dialog.KeyInput.Text;
+    }
+
     private async void OpenSettings(object? sender, RoutedEventArgs args)
     {
         if (DataContext is not MainViewModel { CanOpen: true } viewModel)

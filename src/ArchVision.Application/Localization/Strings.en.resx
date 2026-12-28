@@ -98,4 +98,40 @@
   <data name="Ui.WelcomeHint" xml:space="preserve"><value>Open a C# project folder or a graph from a JSON file.</value></data>
   <data name="Ui.ZoomIn" xml:space="preserve"><value>Zoom in</value></data>
   <data name="Ui.ZoomOut" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="Ui.AiButton" xml:space="preserve"><value>AI review</value></data>
+  <data name="Ui.AiTitle" xml:space="preserve"><value>AI architecture review</value></data>
+  <data name="Ui.AiPrivacy" xml:space="preserve"><value>When you click Send, OpenRouter and the model provider receive the graph summary and your question. The summary excludes source code and file paths.</value></data>
+  <data name="Ui.AiSingle" xml:space="preserve"><value>Only the imported graph is available for this review.</value></data>
+  <data name="Ui.AiPartial" xml:space="preserve"><value>Large graph. The summary includes a sample of nodes and links, prioritizing the most connected components.</value></data>
+  <data name="Ui.AiQuestion" xml:space="preserve"><value>Additional question (optional)</value></data>
+  <data name="Ui.AiExample" xml:space="preserve"><value>For example, which dependencies make the data layer hard to replace?</value></data>
+  <data name="Ui.AiReport" xml:space="preserve"><value>Report</value></data>
+  <data name="Ui.AiPreview" xml:space="preserve"><value>Graph preview</value></data>
+  <data name="Ui.AiExpect" xml:space="preserve"><value>Project overview, dependencies and recommendations</value></data>
+  <data name="Ui.AiHint" xml:space="preserve"><value>AI will explain the project structure, identify potential issues and suggest which changes to make first.</value></data>
+  <data name="Ui.AiKey" xml:space="preserve"><value>OpenRouter key for this session</value></data>
+  <data name="AiEnvKey" xml:space="preserve"><value>Using OPENROUTER_API_KEY</value></data>
+  <data name="Ui.AiClose" xml:space="preserve"><value>Close</value></data>
+  <data name="Ui.AiSend" xml:space="preserve"><value>Send</value></data>
+  <data name="AiPreparing" xml:space="preserve"><value>Preparing the graph summary locally…</value></data>
+  <data name="AiSending" xml:space="preserve"><value>Waiting for OpenRouter…</value></data>
+  <data name="AiKeyError" xml:space="preserve"><value>Check your OpenRouter key. Enter a valid key below or set OPENROUTER_API_KEY before starting the app.</value></data>
+  <data name="AiCredits" xml:space="preserve"><value>Insufficient credits or key budget. Check your OpenRouter balance.</value></data>
+  <data name="AiForbidden" xml:space="preserve"><value>Access denied. Check your key permissions and OpenRouter provider settings.</value></data>
+  <data name="AiRate" xml:space="preserve"><value>OpenRouter rate limit reached. Try again later.</value></data>
+  <data name="AiUnavailable" xml:space="preserve"><value>Model unavailable. Try again later or change OPENROUTER_MODEL before launch.</value></data>
+  <data name="AiServiceError" xml:space="preserve"><value>OpenRouter rejected the request (code {0}). Check the model and input size.</value></data>
+  <data name="AiLength" xml:space="preserve"><value>The response reached the length limit. Try asking for a shorter report.</value></data>
+  <data name="AiEmpty" xml:space="preserve"><value>The model returned an empty response. Try again later or select another model with OPENROUTER_MODEL.</value></data>
+  <data name="AiBudget" xml:space="preserve"><value>The model ran out of tokens before writing the report. Try another model with OPENROUTER_MODEL.</value></data>
+  <data name="AiRetrying" xml:space="preserve"><value>No text received. Retrying via the free OpenRouter route (2 of 2)…</value></data>
+  <data name="AiRefused" xml:space="preserve"><value>The model declined the request. Check the question and graph data.</value></data>
+  <data name="AiProviderError" xml:space="preserve"><value>The model provider could not complete the report. Try again later.</value></data>
+  <data name="AiInvalidResponse" xml:space="preserve"><value>Unexpected OpenRouter response format. Check your connection and proxy settings.</value></data>
+  <data name="AiUnexpected" xml:space="preserve"><value>The app could not process the request. Close the AI review window and try again.</value></data>
+  <data name="AiNetwork" xml:space="preserve"><value>Could not reach OpenRouter. Check your internet connection.</value></data>
+  <data name="AiTimeout" xml:space="preserve"><value>OpenRouter timed out. Try again.</value></data>
+  <data name="AiPrepareFailed" xml:space="preserve"><value>Could not prepare the graphs. {0}</value></data>
+  <data name="Ui.AiRetry" xml:space="preserve"><value>Retry</value></data>
+  <data name="AiKeyInQuestion" xml:space="preserve"><value>Remove the key from the question. Use only the OpenRouter key field for credentials.</value></data>
 </root>

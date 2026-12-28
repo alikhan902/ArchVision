@@ -16,11 +16,17 @@ namespace ArchVision.Desktop.ViewModels;
 
 public sealed partial class MainViewModel(
     IGraphService graphService, VisualizationService visualizationService, IGraphDocumentExporter exporter,
-    ITypeAnalyzer typeService, IGraphImporter importer) : ViewModelBase
+    ITypeAnalyzer typeService, IGraphImporter importer, IArchitectureReviewer reviewer) : ViewModelBase
 {
     private CancellationTokenSource? analysis;
     private GraphWorkspace? workspace;
     private GraphSnapshot? overview;
+    private ReviewViewModel? review;
+
+    public ReviewViewModel? GetReview() =>
+        CanOpen && workspace is { Root.Nodes.Count: > 0 }
+            ? review ??= new ReviewViewModel(workspace, reviewer)
+            : null;
     private readonly GraphSnapshot?[] tabs = new GraphSnapshot?[3];
     private readonly ArchitectureNode?[] selections = new ArchitectureNode?[3];
 
@@ -99,11 +105,13 @@ public sealed partial class MainViewModel(
     [NotifyPropertyChangedFor(nameof(IsSingleGraph))]
     [NotifyPropertyChangedFor(nameof(HasGraph))]
     [NotifyPropertyChangedFor(nameof(HasNodes))]
+    [NotifyPropertyChangedFor(nameof(CanReview))]
     [NotifyPropertyChangedFor(nameof(CanExport))]
     public partial GraphSnapshot? Graph { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanOpen))]
+    [NotifyPropertyChangedFor(nameof(CanReview))]
     [NotifyPropertyChangedFor(nameof(CanExport))]
     public partial bool IsAnalyzing { get; set; }
 
@@ -123,6 +131,7 @@ public sealed partial class MainViewModel(
     public bool HasGraph => Graph is not null;
     public bool HasNodes => Graph?.Graph.Nodes.Count > 0;
     public bool CanOpen => !IsAnalyzing;
+    public bool CanReview => CanOpen && workspace?.Root.Nodes.Count > 0;
     public bool CanExport => HasGraph && !IsAnalyzing && (!IsSingleGraph || HasNodes);
 
     public Task OpenProjectAsync(string path) => AnalyzeAsync(path, null);
@@ -199,6 +208,7 @@ public sealed partial class MainViewModel(
             if (project is null)
             {
                 workspace = current;
+                review = null;
                 SelectedTab = 0;
                 Array.Clear(tabs);
                 Array.Clear(selections);

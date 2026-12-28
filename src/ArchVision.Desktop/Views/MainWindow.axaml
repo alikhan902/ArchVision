@@ -38,13 +38,22 @@
 
         <Grid Grid.Row="1">
             <Grid RowDefinitions="Auto,*" RowSpacing="8" IsVisible="{Binding HasGraph}">
-                <TabStrip IsVisible="{Binding !IsSingleGraph}" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}" IsEnabled="{Binding CanOpen}">
-                    <TabStripItem Content="{DynamicResource Ui.ProjectsTab}" />
-                    <TabStripItem Content="{DynamicResource Ui.LayersTab}" />
-                    <TabStripItem Content="{DynamicResource Ui.SpacesTab}" />
-                </TabStrip>
-                <TextBlock IsVisible="{Binding IsSingleGraph}" Text="{DynamicResource Ui.Single}"
-                           TextWrapping="Wrap" Opacity="0.75" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TabStrip IsVisible="{Binding !IsSingleGraph}" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}" IsEnabled="{Binding CanOpen}">
+                        <TabStripItem Content="{DynamicResource Ui.ProjectsTab}" />
+                        <TabStripItem Content="{DynamicResource Ui.LayersTab}" />
+                        <TabStripItem Content="{DynamicResource Ui.SpacesTab}" />
+                    </TabStrip>
+                    <TextBlock IsVisible="{Binding IsSingleGraph}" Text="{DynamicResource Ui.Single}"
+                               TextWrapping="Wrap" Opacity="0.75" />
+                    <Button Grid.Column="1" Click="OpenReview" VerticalAlignment="Center" IsEnabled="{Binding CanReview}"
+                            ToolTip.Tip="{DynamicResource Ui.AiTitle}" AutomationProperties.Name="{DynamicResource Ui.AiTitle}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Width="15" Height="15" Data="M9,3 L11.6,10.4 19,13 11.6,15.6 9,23 6.4,15.6 0,13 6.4,10.4 Z M19,0 L20.3,3.7 24,5 20.3,6.3 19,10 17.7,6.3 14,5 17.7,3.7 Z" />
+                            <TextBlock Text="{DynamicResource Ui.AiButton}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
                 <TextBlock Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Text="{DynamicResource Ui.NoLinks}" IsVisible="{Binding !HasNodes}" />
                 <Grid Grid.Row="1" ColumnDefinitions="*,280" ColumnSpacing="16" IsVisible="{Binding HasNodes}">

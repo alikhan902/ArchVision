@@ -168,6 +168,7 @@ public sealed class MsBuildProjectAnalyzer : IProjectAnalyzer
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
+        startInfo.Environment.Remove("OPENROUTER_API_KEY");
         startInfo.Environment["DOTNET_CLI_UI_LANGUAGE"] = Texts.Culture.Name;
         startInfo.Environment["DOTNET_NOLOGO"] = "1";
         foreach (var argument in new[]

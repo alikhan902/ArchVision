@@ -1,3 +1,6 @@
+using System;
+using System.Net.Http;
+using ArchVision.Infrastructure.AI;
 using System.Globalization;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -15,6 +18,12 @@ namespace ArchVision.Desktop;
 
 public partial class App : Avalonia.Application
 {
+    private static readonly HttpClient RouterClient = new(new HttpClientHandler { AllowAutoRedirect = false })
+    {
+        Timeout = TimeSpan.FromMinutes(2),
+        MaxResponseContentBufferSize = 1024 * 1024
+    };
+
     public AppSettings Settings { get; private set; } = new();
 
     public override void Initialize()
@@ -47,7 +56,8 @@ public partial class App : Avalonia.Application
                     new GraphService(new MsBuildProjectAnalyzer()),
                     new VisualizationService(new LayeredGraphLayoutService()),
                     new JsonExporter(),
-                    new RoslynProjectAnalyzer(), new JsonGraphImporter()),
+                    new RoslynProjectAnalyzer(), new JsonGraphImporter(),
+                    new OpenRouterReviewer(RouterClient, Environment.GetEnvironmentVariable("OPENROUTER_MODEL"))),
             };
         }
 

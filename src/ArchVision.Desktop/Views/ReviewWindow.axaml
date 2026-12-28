@@ -1,0 +1,70 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ArchVision.Desktop.ViewModels"
+        x:Class="ArchVision.Desktop.Views.ReviewWindow" x:DataType="vm:ReviewViewModel"
+        x:CompileBindings="True" Title="{DynamicResource Ui.AiTitle}"
+        Width="800" Height="690" MinWidth="580" MinHeight="540"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="24" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="14">
+        <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{DynamicResource Ui.AiTitle}" FontSize="22" FontWeight="SemiBold" />
+                <Border Grid.Column="1" CornerRadius="6" Padding="10,5" Background="{DynamicResource GraphBackground}">
+                    <TextBlock Text="{Binding Model}" Foreground="{DynamicResource GraphFocus}"
+                               MaxWidth="220" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Model}" />
+                </Border>
+            </Grid>
+            <TextBlock Text="{DynamicResource Ui.AiPrivacy}" TextWrapping="Wrap" Opacity="0.8" />
+            <TextBlock Text="{DynamicResource Ui.AiSingle}" IsVisible="{Binding IsSingle}" TextWrapping="Wrap" />
+            <TextBlock Text="{DynamicResource Ui.AiPartial}" IsVisible="{Binding Summary.IsPartial, FallbackValue=False}"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+        <Grid Grid.Row="1" RowDefinitions="Auto,Auto" RowSpacing="6" IsEnabled="{Binding !Busy}">
+            <TextBlock Text="{DynamicResource Ui.AiQuestion}" FontWeight="SemiBold" />
+            <TextBox Grid.Row="1" Text="{Binding Question, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.AiExample}"
+                     AutomationProperties.Name="{DynamicResource Ui.AiQuestion}" MaxLength="1500"
+                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="86"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto" />
+        </Grid>
+        <TabControl Grid.Row="2" x:Name="Tabs" Padding="0,10,0,0">
+            <TabItem Header="{DynamicResource Ui.AiReport}">
+                <Grid>
+                    <Border Background="{DynamicResource GraphBackground}" CornerRadius="10" IsVisible="{Binding Report, Converter={x:Static ObjectConverters.IsNull}}">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="12">
+                            <TextBlock Text="{DynamicResource Ui.AiExpect}" FontSize="17" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource GraphText}" TextWrapping="Wrap" TextAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Ui.AiHint}" Foreground="{DynamicResource GraphHint}"
+                                       TextWrapping="Wrap" TextAlignment="Center" MaxWidth="460" />
+                        </StackPanel>
+                    </Border>
+                    <TextBox Text="{Binding Report, Mode=OneWay}" IsVisible="{Binding Report, Converter={x:Static ObjectConverters.IsNotNull}}" IsReadOnly="True"
+                             AutomationProperties.Name="{DynamicResource Ui.AiReport}" TextWrapping="Wrap"
+                             Padding="14" AcceptsReturn="True" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                </Grid>
+            </TabItem>
+            <TabItem Header="{DynamicResource Ui.AiPreview}">
+                <TextBox Text="{Binding Summary.Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                         FontFamily="monospace" FontSize="13" AcceptsReturn="True" Padding="12"
+                         AutomationProperties.Name="{DynamicResource Ui.AiPreview}" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+            </TabItem>
+        </TabControl>
+        <StackPanel Grid.Row="3" Spacing="6">
+            <ProgressBar Height="3" IsIndeterminate="{Binding Busy}" IsVisible="{Binding Busy}" />
+            <TextBlock Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap"
+                       MaxLines="3" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Status}" />
+        </StackPanel>
+        <Grid Grid.Row="4" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+            <TextBox x:Name="KeyInput" PasswordChar="●" IsUndoEnabled="False" MaxLength="512"
+                     AutomationProperties.Name="OpenRouter API key" IsEnabled="{Binding !Busy}"
+                     PlaceholderText="{DynamicResource Ui.AiKey}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="{DynamicResource Ui.AiClose}" Click="CloseReview" IsCancel="True" />
+            <Grid Grid.Column="2" IsVisible="{Binding !Busy}">
+                <Button Classes="accent" Content="{DynamicResource Ui.AiSend}" Click="Send"
+                        IsVisible="{Binding Summary, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <Button Content="{DynamicResource Ui.AiRetry}" Click="Retry"
+                        IsVisible="{Binding Summary, Converter={x:Static ObjectConverters.IsNull}}" />
+            </Grid>
+            <Button Grid.Column="2" IsVisible="{Binding Busy}" Content="{DynamicResource Ui.Cancel}" Click="Cancel" />
+        </Grid>
+    </Grid>
+</Window>
